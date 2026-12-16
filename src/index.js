@@ -30,15 +30,15 @@ export default {
       return respond({ error: "Method not allowed" }, 405);
     }
 
-    const auth = request.headers.get("Authorization");
+    const token = path === "/api/ingest"
+      ? env.INGEST_TOKEN
+      : env.DASHBOARD_TOKEN;
 
-const expectedToken = path === "/api/ingest"
-  ? env.INGEST_TOKEN
-  : env.DASHBOARD_TOKEN;
+    if (!token ||
+        request.headers.get("Authorization") !== `Bearer ${token}`) {
+      return respond({ error: "Unauthorized" }, 401);
+    }
 
-if (!expectedToken || auth !== `Bearer ${expectedToken}`) {
-  return respond({ error: "Unauthorized" }, 401);
-}
     if (path === "/api/db-test" && request.method === "GET") {
       try {
         const result = await env.DB.prepare(
@@ -80,15 +80,20 @@ if (!expectedToken || auth !== `Bearer ${expectedToken}`) {
 
     if (path === "/api/ingest" && request.method === "POST") {
       try {
-        const length = Number(request.headers.get("Content-Length") || 0);
-        if (length > 100000) {
+        const raw = await request.text();
+
+        if (new TextEncoder().encode(raw).length > 100000) {
           return respond({ error: "Request too large" }, 413);
         }
 
-        const data = await request.json();
+        const data = JSON.parse(raw);
 
-        if (!data || typeof data.site_url !== "string" ||
-            !Array.isArray(data.findings) || data.findings.length > 100) {
+        if (
+          !data ||
+          typeof data.site_url !== "string" ||
+          !Array.isArray(data.findings) ||
+          data.findings.length > 100
+        ) {
           return respond({ error: "Invalid scan data" }, 400);
         }
 
@@ -116,7 +121,7 @@ if (!expectedToken || auth !== `Bearer ${expectedToken}`) {
         const result = await env.DB.prepare(
           `INSERT INTO scans
           (site_id, status, alert_count, high_count,
-           medium_count, low_count, info_count)
+          medium_count, low_count, info_count)
           VALUES (?, 'completed', ?, ?, ?, ?, ?)`
         ).bind(
           site.id,
@@ -136,7 +141,11 @@ if (!expectedToken || auth !== `Bearer ${expectedToken}`) {
               (scan_id, title, risk, description, url)
               VALUES (?, ?, ?, ?, ?)`
             ).bind(
-              scanId, f.title, f.risk, f.description, f.url
+              scanId,
+              f.title,
+              f.risk,
+              f.description,
+              f.url
             )
           );
 
