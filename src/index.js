@@ -30,8 +30,7 @@ export default {
       return respond({ error: "Method not allowed" }, 405);
     }
 
-    // Scanner endpoints use INGEST_TOKEN.
-    // Dashboard endpoints use DASHBOARD_TOKEN.
+    // Separate scanner and dashboard authentication
     const token = ["/api/ingest", "/api/sites"].includes(path)
       ? env.INGEST_TOKEN
       : env.DASHBOARD_TOKEN;
@@ -43,7 +42,7 @@ export default {
       return respond({ error: "Unauthorized" }, 401);
     }
 
-    // Get all enabled websites for the private scanner.
+    // Get enabled websites for scanner
     if (path === "/api/sites" && request.method === "GET") {
       try {
         const result = await env.DB.prepare(
@@ -63,6 +62,7 @@ export default {
       }
     }
 
+    // Database test
     if (path === "/api/db-test" && request.method === "GET") {
       try {
         const result = await env.DB.prepare(
@@ -79,29 +79,79 @@ export default {
       }
     }
 
+    // Detailed dashboard summary
     if (path === "/api/summary" && request.method === "GET") {
       try {
         const sites = await env.DB.prepare(
-          "SELECT id, name, url, enabled FROM sites ORDER BY id"
+          `SELECT id, name, url, enabled
+           FROM sites
+           ORDER BY id`
         ).all();
 
         const scans = await env.DB.prepare(
-          `SELECT id, site_id, scanned_at, status, alert_count,
-          high_count, medium_count, low_count, info_count
-          FROM scans ORDER BY scanned_at DESC LIMIT 20`
+          `SELECT
+             scans.id,
+             scans.site_id,
+             sites.name AS site_name,
+             sites.url AS site_url,
+             scans.scanned_at,
+             scans.status,
+             scans.alert_count,
+             scans.high_count,
+             scans.medium_count,
+             scans.low_count,
+             scans.info_count
+           FROM scans
+           LEFT JOIN sites ON sites.id = scans.site_id
+           ORDER BY scans.scanned_at DESC
+           LIMIT 50`
         ).all();
+
+        const findings = await env.DB.prepare(
+          `SELECT
+             findings.id,
+             findings.scan_id,
+             sites.name AS site_name,
+             sites.url AS site_url,
+             scans.scanned_at,
+             findings.title,
+             findings.risk,
+             findings.description,
+             findings.url
+           FROM findings
+           JOIN scans ON scans.id = findings.scan_id
+           JOIN sites ON sites.id = scans.site_id
+           ORDER BY scans.scanned_at DESC, findings.id DESC
+           LIMIT 200`
+        ).all();
+
+        const totals = await env.DB.prepare(
+          `SELECT
+             COUNT(*) AS total_scans,
+             COALESCE(SUM(high_count), 0) AS total_high,
+             COALESCE(SUM(medium_count), 0) AS total_medium,
+             COALESCE(SUM(low_count), 0) AS total_low,
+             COALESCE(SUM(info_count), 0) AS total_info
+           FROM scans`
+        ).first();
 
         return respond({
           status: "success",
           database: "connected",
           sites: sites.results,
-          recent_scans: scans.results
+          recent_scans: scans.results,
+          recent_findings: findings.results,
+          totals: totals
         });
-      } catch {
-        return respond({ error: "Database query failed" }, 500);
+
+      } catch (error) {
+        return respond({
+          error: "Database query failed"
+        }, 500);
       }
     }
 
+    // Save scanner results
     if (path === "/api/ingest" && request.method === "POST") {
       try {
         const raw = await request.text();
@@ -182,8 +232,11 @@ export default {
           scan_id: scanId,
           findings_saved: findings.length
         });
+
       } catch {
-        return respond({ error: "Could not save scan results" }, 400);
+        return respond({
+          error: "Could not save scan results"
+        }, 400);
       }
     }
 
