@@ -1,46 +1,73 @@
 
 export default {
   async fetch(request, env) {
+    const origin = "https://solangikhalil92-star.github.io";
+
     const corsHeaders = {
-      "Access-Control-Allow-Origin": "https://solangikhalil92-star.github.io",
+      "Access-Control-Allow-Origin": origin,
       "Access-Control-Allow-Methods": "GET, OPTIONS",
-      "Access-Control-Allow-Headers": "Authorization, Content-Type"
+      "Access-Control-Allow-Headers": "Authorization, Content-Type",
+      "Vary": "Origin"
     };
+
+    const respond = (data, status = 200) =>
+      Response.json(data, {
+        status,
+        headers: corsHeaders
+      });
 
     if (request.method === "OPTIONS") {
       return new Response(null, { headers: corsHeaders });
     }
 
-    const url = new URL(request.url);
-
-    if (url.pathname === "/api/health") {
-      return Response.json({
-        status: "online",
-        service: "Blogger Security Manager"
-      }, { headers: corsHeaders });
+    if (request.method !== "GET") {
+      return respond({ error: "Method not allowed" }, 405);
     }
 
-    if (url.pathname === "/api/db-test") {
+    const url = new URL(request.url);
+
+    // Public health check
+    if (url.pathname === "/api/health") {
+      return respond({
+        status: "online",
+        service: "Blogger Security Manager"
+      });
+    }
+
+    // Protect all other API routes
+    const auth = request.headers.get("Authorization");
+    if (!env.DASHBOARD_TOKEN ||
+        auth !== `Bearer ${env.DASHBOARD_TOKEN}`) {
+      return respond({ error: "Unauthorized" }, 401);
+    }
+
+    if (url.pathname === "/api/db-test" ||
+        url.pathname === "/api/summary") {
       try {
-        const result = await env.DB.prepare(
-          "SELECT id, name, url, enabled FROM sites"
+        const sites = await env.DB.prepare(
+          "SELECT id, name, url, enabled FROM sites ORDER BY id"
         ).all();
 
-        return Response.json({
+        const scans = await env.DB.prepare(
+          `SELECT id, site_id, scanned_at, status,
+          alert_count, high_count, medium_count, low_count, info_count
+          FROM scans ORDER BY scanned_at DESC LIMIT 20`
+        ).all();
+
+        return respond({
           status: "success",
           database: "connected",
-          sites: result.results
-        }, { headers: corsHeaders });
+          sites: sites.results,
+          recent_scans: scans.results
+        });
       } catch (error) {
-        return Response.json({
+        return respond({
           status: "error",
           message: "Database query failed"
-        }, { status: 500, headers: corsHeaders });
+        }, 500);
       }
     }
 
-    return Response.json({
-      message: "Blogger Security API is running."
-    }, { headers: corsHeaders });
+    return respond({ error: "Not found" }, 404);
   }
 };
