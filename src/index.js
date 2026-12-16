@@ -30,13 +30,37 @@ export default {
       return respond({ error: "Method not allowed" }, 405);
     }
 
-    const token = path === "/api/ingest"
+    // Scanner endpoints use INGEST_TOKEN.
+    // Dashboard endpoints use DASHBOARD_TOKEN.
+    const token = ["/api/ingest", "/api/sites"].includes(path)
       ? env.INGEST_TOKEN
       : env.DASHBOARD_TOKEN;
 
-    if (!token ||
-        request.headers.get("Authorization") !== `Bearer ${token}`) {
+    if (
+      !token ||
+      request.headers.get("Authorization") !== `Bearer ${token}`
+    ) {
       return respond({ error: "Unauthorized" }, 401);
+    }
+
+    // Get all enabled websites for the private scanner.
+    if (path === "/api/sites" && request.method === "GET") {
+      try {
+        const result = await env.DB.prepare(
+          `SELECT id, name, url
+           FROM sites
+           WHERE enabled = 1
+           ORDER BY id`
+        ).all();
+
+        return respond({
+          status: "success",
+          total: result.results.length,
+          sites: result.results
+        });
+      } catch {
+        return respond({ error: "Could not load websites" }, 500);
+      }
     }
 
     if (path === "/api/db-test" && request.method === "GET") {
