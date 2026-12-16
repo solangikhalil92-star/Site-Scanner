@@ -1,154 +1,561 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <script>
+<script>
 window.WORKER_API_URL = "https://site-scanner.solangikhalil92.workers.dev";
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
 <title>Blogger Security Manager</title>
+
 <style>
 :root {
-  --bg:#0b1120;--panel:#151f32;--line:#29364d;
-  --text:#edf3ff;--muted:#9aabc4;--blue:#548cff;
-  --green:#25c58b;--red:#f16b75;
+  --bg:#0b1120;
+  --panel:#151f32;
+  --line:#29364d;
+  --text:#edf3ff;
+  --muted:#9aabc4;
+  --blue:#548cff;
+  --green:#25c58b;
+  --red:#f16b75;
+  --orange:#f5a623;
 }
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);
-font:15px Arial,sans-serif}
-header{padding:22px 5%;border-bottom:1px solid var(--line);
-display:flex;justify-content:space-between;align-items:center}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font:15px Arial,sans-serif
+}
+header{
+  padding:22px 5%;
+  border-bottom:1px solid var(--line);
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px
+}
 h1{font-size:22px;margin:0}
-main{max-width:1100px;margin:35px auto;padding:0 18px}
-.panel{background:var(--panel);border:1px solid var(--line);
-border-radius:12px;padding:22px;margin-bottom:20px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:15px}
+h2{font-size:19px;margin:0 0 18px}
+main{max-width:1250px;margin:35px auto;padding:0 18px}
+.panel{
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:12px;
+  padding:22px;
+  margin-bottom:20px;
+  min-width:0
+}
+.grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(175px,1fr));
+  gap:15px
+}
 .metric{font-size:27px;font-weight:bold;margin-top:12px}
 .muted{color:var(--muted)}
-input{width:100%;padding:13px;background:#0b1425;
-border:1px solid var(--line);border-radius:7px;color:white;margin:8px 0}
-button{padding:12px 18px;background:var(--blue);color:white;
-border:0;border-radius:7px;cursor:pointer;font-weight:bold}
+input,select{
+  width:100%;
+  padding:13px;
+  background:#0b1425;
+  border:1px solid var(--line);
+  border-radius:7px;
+  color:white;
+  margin:8px 0
+}
+button{
+  padding:12px 18px;
+  background:var(--blue);
+  color:white;
+  border:0;
+  border-radius:7px;
+  cursor:pointer;
+  font-weight:bold
+}
 button.secondary{background:#29364d}
 button:disabled{opacity:.5;cursor:not-allowed}
 .status{color:var(--green)}
 #error{color:#ff9299;white-space:pre-wrap}
-table{width:100%;border-collapse:collapse}
-td,th{text-align:left;padding:12px;border-bottom:1px solid var(--line)}
-@media(max-width:600px){header{padding:18px;gap:10px}h1{font-size:18px}main{margin:20px auto}}
+.table-wrap{width:100%;overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:650px}
+td,th{
+  text-align:left;
+  padding:12px;
+  border-bottom:1px solid var(--line);
+  vertical-align:top;
+  overflow-wrap:anywhere
+}
+th{color:#b9c9e2;font-size:13px}
+td{font-size:14px}
+a{color:#79aaff;overflow-wrap:anywhere}
+.badge{
+  display:inline-block;
+  padding:5px 9px;
+  border-radius:20px;
+  font-size:12px;
+  font-weight:bold;
+  background:#29364d;
+  color:#dce8ff
+}
+.badge.high{background:#652c39;color:#ffb2b8}
+.badge.medium{background:#68451f;color:#ffd28a}
+.badge.low{background:#234c42;color:#8ce5c4}
+.badge.info{background:#293d65;color:#b6ceff}
+.filters{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(190px,1fr));
+  gap:12px;
+  margin-bottom:15px
+}
+.note{
+  padding:12px 14px;
+  border:1px solid var(--line);
+  border-radius:8px;
+  color:var(--muted);
+  line-height:1.6;
+  margin-top:12px
+}
+.empty{color:var(--muted);padding:12px 0}
+@media(max-width:600px){
+  header{padding:18px;align-items:flex-start;flex-direction:column}
+  h1{font-size:18px}
+  main{margin:20px auto}
+  .panel{padding:16px}
+}
 </style>
 </head>
+
 <body>
 <header>
   <h1>🛡 Blogger Security Manager</h1>
   <span class="status" id="apiStatus">Checking API...</span>
 </header>
+
 <main>
-  <section class="panel">
-    <h2>Secure Dashboard Login</h2>
-    <p class="muted">Enter your private dashboard token.</p>
-    <input id="token" type="password" placeholder="DASHBOARD_TOKEN">
-    <button id="login">Connect Dashboard</button>
-    <button class="secondary" id="logout">Logout</button>
-    <p id="loginStatus" class="muted">Not connected</p>
-    <p id="error"></p>
-  </section>
 
-  <section class="grid">
-    <div class="panel"><span class="muted">Monitored Websites</span>
-      <div class="metric" id="siteCount">—</div></div>
-    <div class="panel"><span class="muted">Total Scans</span>
-      <div class="metric" id="scanCount">—</div></div>
-    <div class="panel"><span class="muted">High Risk Alerts</span>
-      <div class="metric" id="highCount">—</div></div>
-    <div class="panel"><span class="muted">Database</span>
-      <div class="metric" id="dbStatus">—</div></div>
-  </section>
+<section class="panel">
+  <h2>Secure Dashboard Login</h2>
+  <p class="muted">Enter your private dashboard token.</p>
 
-  <section class="panel">
-    <h2>Monitored Websites</h2>
-    <div id="sites" class="muted">Login to load website records.</div>
-  </section>
+  <input id="token" type="password"
+         placeholder="DASHBOARD_TOKEN"
+         autocomplete="off">
 
-  <section class="panel">
-    <h2>Recent Scan History</h2>
-    <div id="scans" class="muted">No scan records loaded.</div>
-  </section>
+  <button id="login">Connect Dashboard</button>
+  <button class="secondary" id="logout">Logout</button>
 
-  <section class="panel">
-    <h2>Scanner Status</h2>
-    <p class="muted">Automated scanning is not configured yet.</p>
-    <button class="secondary" disabled>Start Security Scan — Coming Soon</button>
-  </section>
+  <p id="loginStatus" class="muted">Not connected</p>
+  <p id="error"></p>
+</section>
+
+<section class="grid">
+  <div class="panel">
+    <span class="muted">Monitored Websites</span>
+    <div class="metric" id="siteCount">—</div>
+  </div>
+
+  <div class="panel">
+    <span class="muted">Total Scans</span>
+    <div class="metric" id="scanCount">—</div>
+  </div>
+
+  <div class="panel">
+    <span class="muted">High Risk Findings</span>
+    <div class="metric" id="highCount">—</div>
+  </div>
+
+  <div class="panel">
+    <span class="muted">Medium Risk Findings</span>
+    <div class="metric" id="mediumCount">—</div>
+  </div>
+
+  <div class="panel">
+    <span class="muted">Low Risk Findings</span>
+    <div class="metric" id="lowCount">—</div>
+  </div>
+
+  <div class="panel">
+    <span class="muted">Informational Findings</span>
+    <div class="metric" id="infoCount">—</div>
+  </div>
+
+  <div class="panel">
+    <span class="muted">Database</span>
+    <div class="metric" id="dbStatus">—</div>
+  </div>
+</section>
+
+<section class="panel">
+  <h2>Monitored Websites</h2>
+  <div id="sites" class="muted">
+    Login to load website records.
+  </div>
+</section>
+
+<section class="panel">
+  <h2>Recent Scan History</h2>
+  <div id="scans" class="muted">
+    No scan records loaded.
+  </div>
+</section>
+
+<section class="panel">
+  <h2>Detailed Security Findings</h2>
+  <p class="muted">
+    Review observations reported by the passive website scanner.
+  </p>
+
+  <div class="filters">
+    <div>
+      <label for="riskFilter">Filter by risk</label>
+      <select id="riskFilter">
+        <option value="all">All risk levels</option>
+        <option value="high">High</option>
+        <option value="medium">Medium</option>
+        <option value="low">Low</option>
+        <option value="info">Info</option>
+      </select>
+    </div>
+
+    <div>
+      <label for="siteFilter">Filter by website</label>
+      <select id="siteFilter">
+        <option value="all">All websites</option>
+      </select>
+    </div>
+  </div>
+
+  <div id="findings" class="muted">
+    Login to load detailed findings.
+  </div>
+
+  <div class="note">
+    Important: These are passive scan observations, not proof of an
+    exploitable vulnerability. Missing security headers or other
+    observations may be controlled by Blogger or Google.
+  </div>
+</section>
+
+<section class="panel">
+  <h2>Scanner Status</h2>
+  <p class="muted">
+    The scheduled GitHub Actions workflow is responsible for running
+    scans. Completed scan results appear in this dashboard after
+    successful uploads to the database.
+  </p>
+  <p class="status" id="workflowStatus">
+    Waiting for scan records.
+  </p>
+</section>
+
 </main>
 
 <script>
-const API = "https://site-scanner.solangikhalil92.workers.dev";
-const $ = id => document.getElementById(id);
-let token = "";
+const API = window.WORKER_API_URL ||
+  "https://site-scanner.solangikhalil92.workers.dev";
 
-async function checkHealth(){
+const $ = id => document.getElementById(id);
+
+let token = "";
+let allFindings = [];
+let allSites = [];
+
+function escapeHTML(value) {
+  return String(value ?? "—").replace(/[&<>"']/g, ch => ({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
+  }[ch]));
+}
+
+function safeURL(value) {
+  try {
+    const u = new URL(String(value));
+    if (u.protocol === "https:" || u.protocol === "http:") {
+      return u.href;
+    }
+  } catch {}
+  return "";
+}
+
+function formatDate(value) {
+  if (!value) return "—";
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? escapeHTML(value) :
+    escapeHTML(d.toLocaleString());
+}
+
+function number(value) {
+  const n = Number(value);
+  return Number.isFinite(n) ? n : 0;
+}
+
+function riskClass(value) {
+  const risk = String(value || "info").toLowerCase();
+  if (["high","medium","low","info"].includes(risk)) return risk;
+  return "info";
+}
+
+function riskBadge(value) {
+  const risk = riskClass(value);
+  return `<span class="badge ${risk}">${escapeHTML(risk.toUpperCase())}</span>`;
+}
+
+function showTable(items, columns) {
+  if (!Array.isArray(items) || !items.length) {
+    return '<p class="empty">No records found.</p>';
+  }
+
+  return `
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>${columns.map(c =>
+            `<th>${escapeHTML(c[1])}</th>`
+          ).join("")}</tr>
+        </thead>
+        <tbody>
+          ${items.map(item =>
+            "<tr>" + columns.map(c =>
+              `<td>${escapeHTML(item[c[0]])}</td>`
+            ).join("") + "</tr>"
+          ).join("")}
+        </tbody>
+      </table>
+    </div>`;
+}
+
+async function checkHealth() {
   try {
     const r = await fetch(API + "/api/health");
     const d = await r.json();
+
     $("apiStatus").textContent =
-      r.ok && d.status === "online" ? "● API Online" : "API Error";
+      r.ok && d.status === "online"
+        ? "● API Online"
+        : "● API Error";
   } catch {
     $("apiStatus").textContent = "● API Offline";
   }
 }
-function showTable(items, columns){
-  if(!items || !items.length) return "<p>No records found.</p>";
-  return "<div style='overflow-x:auto'><table><thead><tr>" +
-    columns.map(c=>"<th>"+c[1]+"</th>").join("") +
-    "</tr></thead><tbody>" +
-    items.map(item=>"<tr>"+columns.map(c=>
-      "<td>"+String(item[c[0]] ?? "—").replace(/[&<>"]/g,
-      ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]))+"</td>"
-    ).join("")+"</tr>").join("")+"</tbody></table></div>";
+
+function updateMetrics(data) {
+  const totals = data.totals || {};
+  const scans = Array.isArray(data.recent_scans)
+    ? data.recent_scans : [];
+
+  $("siteCount").textContent =
+    Array.isArray(data.sites) ? data.sites.length : 0;
+
+  $("scanCount").textContent =
+    number(totals.total_scans ?? scans.length);
+
+  $("highCount").textContent =
+    number(totals.high_count);
+
+  $("mediumCount").textContent =
+    number(totals.medium_count);
+
+  $("lowCount").textContent =
+    number(totals.low_count);
+
+  $("infoCount").textContent =
+    number(totals.info_count);
+
+  $("dbStatus").textContent =
+    data.database === "connected" ? "Connected" : "Unknown";
+
+  $("workflowStatus").textContent =
+    scans.length
+      ? "Scan records available in database."
+      : "No completed scan records found yet.";
 }
-async function connect(){
-  token = $("token").value.trim();
-  if(!token){$("error").textContent="Enter your dashboard token.";return;}
-  $("error").textContent="";
-  $("loginStatus").textContent="Connecting...";
-  try{
-    const r=await fetch(API+"/api/summary",{
-      headers:{Authorization:"Bearer "+token}
+
+function renderSites(sites) {
+  $("sites").innerHTML = showTable(sites, [
+    ["id","ID"],
+    ["name","Website"],
+    ["url","URL"],
+    ["enabled","Enabled"]
+  ]);
+
+  const select = $("siteFilter");
+  select.innerHTML = '<option value="all">All websites</option>';
+
+  sites.forEach(site => {
+    const option = document.createElement("option");
+    option.value = String(site.id);
+    option.textContent = site.name || site.url || "Website";
+    select.appendChild(option);
+  });
+}
+
+function renderScans(scans) {
+  $("scans").innerHTML = showTable(scans, [
+    ["site_name","Website"],
+    ["scanned_at","Date"],
+    ["status","Status"],
+    ["alert_count","Alerts"],
+    ["high_count","High"],
+    ["medium_count","Medium"],
+    ["low_count","Low"],
+    ["info_count","Info"]
+  ]);
+}
+
+function renderFindings() {
+  const risk = $("riskFilter").value;
+  const site = $("siteFilter").value;
+
+  const filtered = allFindings.filter(item => {
+    const matchesRisk =
+      risk === "all" || riskClass(item.risk) === risk;
+
+    const matchesSite =
+      site === "all" || String(item.site_id) === site;
+
+    return matchesRisk && matchesSite;
+  });
+
+  if (!filtered.length) {
+    $("findings").innerHTML =
+      '<p class="empty">No findings match these filters.</p>';
+    return;
+  }
+
+  $("findings").innerHTML = `
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Risk</th>
+            <th>Finding</th>
+            <th>Website</th>
+            <th>Description</th>
+            <th>Affected URL</th>
+            <th>Scan Date</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${filtered.map(item => {
+            const url = safeURL(item.url);
+            const link = url
+              ? `<a href="${escapeHTML(url)}"
+                   target="_blank"
+                   rel="noopener noreferrer">Open URL</a>`
+              : "—";
+
+            return `
+              <tr>
+                <td>${riskBadge(item.risk)}</td>
+                <td>${escapeHTML(item.title)}</td>
+                <td>${escapeHTML(item.site_name)}</td>
+                <td>${escapeHTML(item.description)}</td>
+                <td>${link}</td>
+                <td>${formatDate(item.scanned_at)}</td>
+              </tr>`;
+          }).join("")}
+        </tbody>
+      </table>
+    </div>
+    <p class="muted">${filtered.length} finding(s) displayed.</p>
+  `;
+}
+
+async function connect() {
+  const enteredToken = $("token").value.trim();
+
+  if (!enteredToken) {
+    $("error").textContent = "Enter your dashboard token.";
+    return;
+  }
+
+  $("error").textContent = "";
+  $("loginStatus").textContent = "Connecting...";
+  $("login").disabled = true;
+
+  try {
+    const r = await fetch(API + "/api/summary", {
+      headers: {
+        Authorization: "Bearer " + enteredToken
+      }
     });
-    const d=await r.json();
-    if(!r.ok) throw new Error(d.error || "Login failed");
-    $("loginStatus").textContent="Connected successfully";
-    $("siteCount").textContent=d.sites.length;
-    $("scanCount").textContent=d.recent_scans.length;
-    $("highCount").textContent=d.recent_scans.reduce((n,s)=>n+(s.high_count||0),0);
-    $("dbStatus").textContent="Connected";
-    $("sites").innerHTML=showTable(d.sites,[
-      ["id","ID"],["name","Website"],["url","URL"],["enabled","Enabled"]
-    ]);
-    $("scans").innerHTML=showTable(d.recent_scans,[
-      ["scanned_at","Date"],["status","Status"],
-      ["alert_count","Alerts"],["high_count","High"]
-    ]);
-  }catch(e){
-    $("loginStatus").textContent="Not connected";
-    $("error").textContent=e.message;
-    token="";
+
+    const d = await r.json();
+
+    if (!r.ok) {
+      throw new Error(d.error || "Login failed");
+    }
+
+    if (d.status !== "success") {
+      throw new Error("Unexpected dashboard response.");
+    }
+
+    token = enteredToken;
+
+    allSites = Array.isArray(d.sites) ? d.sites : [];
+    allFindings = Array.isArray(d.recent_findings)
+      ? d.recent_findings : [];
+
+    $("loginStatus").textContent = "Connected successfully";
+    $("token").value = "";
+
+    updateMetrics(d);
+    renderSites(allSites);
+    renderScans(Array.isArray(d.recent_scans) ? d.recent_scans : []);
+    renderFindings();
+
+    $("riskFilter").value = "all";
+    $("siteFilter").value = "all";
+
+  } catch (e) {
+    token = "";
+    $("loginStatus").textContent = "Not connected";
+    $("error").textContent = e.message;
+  } finally {
+    $("login").disabled = false;
   }
 }
-$("login").addEventListener("click",connect);
-$("logout").addEventListener("click",()=>{
-  token="";
-  $("token").value="";
-  $("loginStatus").textContent="Logged out";
-  $("siteCount").textContent="—";
-  $("scanCount").textContent="—";
-  $("highCount").textContent="—";
-  $("dbStatus").textContent="—";
-  $("sites").textContent="Login to load website records.";
-  $("scans").textContent="No scan records loaded.";
-  $("error").textContent="";
+
+function logout() {
+  token = "";
+  allSites = [];
+  allFindings = [];
+
+  $("token").value = "";
+  $("loginStatus").textContent = "Logged out";
+
+  [
+    "siteCount","scanCount","highCount","mediumCount",
+    "lowCount","infoCount","dbStatus"
+  ].forEach(id => $(id).textContent = "—");
+
+  $("sites").textContent = "Login to load website records.";
+  $("scans").textContent = "No scan records loaded.";
+  $("findings").textContent = "Login to load detailed findings.";
+  $("workflowStatus").textContent = "Waiting for scan records.";
+
+  $("riskFilter").value = "all";
+  $("siteFilter").innerHTML =
+    '<option value="all">All websites</option>';
+
+  $("error").textContent = "";
+  $("loginStatus").textContent = "Logged out";
+}
+
+$("login").addEventListener("click", connect);
+$("logout").addEventListener("click", logout);
+
+$("riskFilter").addEventListener("change", renderFindings);
+$("siteFilter").addEventListener("change", renderFindings);
+
+$("token").addEventListener("keydown", event => {
+  if (event.key === "Enter") connect();
 });
+
 checkHealth();
 </script>
 </body>
