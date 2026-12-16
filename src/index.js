@@ -1,56 +1,67 @@
 
 export default {
   async fetch(request, env) {
-    const origin = "https://solangikhalil92-star.github.io";
-
-    const corsHeaders = {
-      "Access-Control-Allow-Origin": origin,
-      "Access-Control-Allow-Methods": "GET, OPTIONS",
+    const cors = {
+      "Access-Control-Allow-Origin": "https://solangikhalil92-star.github.io",
+      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
       "Access-Control-Allow-Headers": "Authorization, Content-Type",
       "Vary": "Origin"
     };
 
     const respond = (data, status = 200) =>
-      Response.json(data, {
-        status,
-        headers: corsHeaders
-      });
+      Response.json(data, { status, headers: cors });
 
     if (request.method === "OPTIONS") {
-      return new Response(null, { headers: corsHeaders });
-    }
-
-    if (request.method !== "GET") {
-      return respond({ error: "Method not allowed" }, 405);
+      return new Response(null, { headers: cors });
     }
 
     const url = new URL(request.url);
+    const path = url.pathname;
 
-    // Public health check
-    if (url.pathname === "/api/health") {
+    if (path === "/api/health" && request.method === "GET") {
       return respond({
         status: "online",
-        service: "Blogger Security Manager"
+        service: "Blogger Security Manager",
+        timestamp: new Date().toISOString()
       });
     }
 
-    // Protect all other API routes
+    if (!["GET", "POST"].includes(request.method)) {
+      return respond({ error: "Method not allowed" }, 405);
+    }
+
     const auth = request.headers.get("Authorization");
+
     if (!env.DASHBOARD_TOKEN ||
         auth !== `Bearer ${env.DASHBOARD_TOKEN}`) {
       return respond({ error: "Unauthorized" }, 401);
     }
 
-    if (url.pathname === "/api/db-test" ||
-        url.pathname === "/api/summary") {
+    if (path === "/api/db-test" && request.method === "GET") {
+      try {
+        const result = await env.DB.prepare(
+          "SELECT id, name, url, enabled FROM sites"
+        ).all();
+
+        return respond({
+          status: "success",
+          database: "connected",
+          sites: result.results
+        });
+      } catch {
+        return respond({ error: "Database query failed" }, 500);
+      }
+    }
+
+    if (path === "/api/summary" && request.method === "GET") {
       try {
         const sites = await env.DB.prepare(
           "SELECT id, name, url, enabled FROM sites ORDER BY id"
         ).all();
 
         const scans = await env.DB.prepare(
-          `SELECT id, site_id, scanned_at, status,
-          alert_count, high_count, medium_count, low_count, info_count
+          `SELECT id, site_id, scanned_at, status, alert_count,
+          high_count, medium_count, low_count, info_count
           FROM scans ORDER BY scanned_at DESC LIMIT 20`
         ).all();
 
@@ -60,11 +71,84 @@ export default {
           sites: sites.results,
           recent_scans: scans.results
         });
-      } catch (error) {
+      } catch {
+        return respond({ error: "Database query failed" }, 500);
+      }
+    }
+
+    if (path === "/api/ingest" && request.method === "POST") {
+      try {
+        const length = Number(request.headers.get("Content-Length") || 0);
+        if (length > 100000) {
+          return respond({ error: "Request too large" }, 413);
+        }
+
+        const data = await request.json();
+
+        if (!data || typeof data.site_url !== "string" ||
+            !Array.isArray(data.findings) || data.findings.length > 100) {
+          return respond({ error: "Invalid scan data" }, 400);
+        }
+
+        const site = await env.DB.prepare(
+          "SELECT id FROM sites WHERE url = ? AND enabled = 1"
+        ).bind(data.site_url).first();
+
+        if (!site) {
+          return respond({ error: "Website is not registered" }, 404);
+        }
+
+        const allowedRisks = ["high", "medium", "low", "info"];
+
+        const findings = data.findings.map(f => ({
+          title: String(f.title || "Security finding").slice(0, 200),
+          risk: allowedRisks.includes(String(f.risk).toLowerCase())
+            ? String(f.risk).toLowerCase() : "info",
+          description: String(f.description || "").slice(0, 2000),
+          url: String(f.url || data.site_url).slice(0, 2048)
+        }));
+
+        const count = risk =>
+          findings.filter(f => f.risk === risk).length;
+
+        const result = await env.DB.prepare(
+          `INSERT INTO scans
+          (site_id, status, alert_count, high_count,
+           medium_count, low_count, info_count)
+          VALUES (?, 'completed', ?, ?, ?, ?, ?)`
+        ).bind(
+          site.id,
+          findings.length,
+          count("high"),
+          count("medium"),
+          count("low"),
+          count("info")
+        ).run();
+
+        const scanId = result.meta.last_row_id;
+
+        if (findings.length) {
+          const statements = findings.map(f =>
+            env.DB.prepare(
+              `INSERT INTO findings
+              (scan_id, title, risk, description, url)
+              VALUES (?, ?, ?, ?, ?)`
+            ).bind(
+              scanId, f.title, f.risk, f.description, f.url
+            )
+          );
+
+          await env.DB.batch(statements);
+        }
+
         return respond({
-          status: "error",
-          message: "Database query failed"
-        }, 500);
+          status: "success",
+          message: "Scan results saved",
+          scan_id: scanId,
+          findings_saved: findings.length
+        });
+      } catch {
+        return respond({ error: "Could not save scan results" }, 400);
       }
     }
 
