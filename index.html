@@ -20,108 +20,81 @@ window.WORKER_API_URL = "https://site-scanner.solangikhalil92.workers.dev";
   --blue:#548cff;
   --green:#25c58b;
   --red:#f16b75;
-  --orange:#f5a623;
 }
 *{box-sizing:border-box}
 body{
-  margin:0;
-  background:var(--bg);
-  color:var(--text);
+  margin:0;background:var(--bg);color:var(--text);
   font:15px Arial,sans-serif
 }
 header{
-  padding:22px 5%;
-  border-bottom:1px solid var(--line);
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  gap:12px
+  padding:22px 5%;border-bottom:1px solid var(--line);
+  display:flex;justify-content:space-between;align-items:center;gap:12px
 }
 h1{font-size:22px;margin:0}
-h2{font-size:19px;margin:0 0 18px}
+h2{font-size:19px;margin:0 0 16px}
 main{max-width:1250px;margin:35px auto;padding:0 18px}
 .panel{
-  background:var(--panel);
-  border:1px solid var(--line);
-  border-radius:12px;
-  padding:22px;
-  margin-bottom:20px;
-  min-width:0
+  background:var(--panel);border:1px solid var(--line);
+  border-radius:12px;padding:22px;margin-bottom:20px;min-width:0
 }
 .grid{
-  display:grid;
-  grid-template-columns:repeat(auto-fit,minmax(175px,1fr));
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));
   gap:15px
 }
 .metric{font-size:27px;font-weight:bold;margin-top:12px}
 .muted{color:var(--muted)}
+label{display:block;color:var(--muted);font-size:13px;margin-top:10px}
 input,select{
-  width:100%;
-  padding:13px;
-  background:#0b1425;
-  border:1px solid var(--line);
-  border-radius:7px;
-  color:white;
-  margin:8px 0
+  width:100%;padding:13px;background:#0b1425;
+  border:1px solid var(--line);border-radius:7px;
+  color:white;margin:8px 0
 }
 button{
-  padding:12px 18px;
-  background:var(--blue);
-  color:white;
-  border:0;
-  border-radius:7px;
-  cursor:pointer;
-  font-weight:bold
+  padding:12px 18px;background:var(--blue);color:white;
+  border:0;border-radius:7px;cursor:pointer;font-weight:bold
 }
 button.secondary{background:#29364d}
 button:disabled{opacity:.5;cursor:not-allowed}
 .status{color:var(--green)}
 #error{color:#ff9299;white-space:pre-wrap}
+#addStatus{white-space:pre-wrap;margin-top:12px}
+.success{color:var(--green)}
+.error-text{color:#ff9299}
 .table-wrap{width:100%;overflow-x:auto}
 table{width:100%;border-collapse:collapse;min-width:650px}
 td,th{
-  text-align:left;
-  padding:12px;
-  border-bottom:1px solid var(--line);
-  vertical-align:top;
-  overflow-wrap:anywhere
+  text-align:left;padding:12px;border-bottom:1px solid var(--line);
+  vertical-align:top;overflow-wrap:anywhere
 }
 th{color:#b9c9e2;font-size:13px}
 td{font-size:14px}
 a{color:#79aaff;overflow-wrap:anywhere}
 .badge{
-  display:inline-block;
-  padding:5px 9px;
-  border-radius:20px;
-  font-size:12px;
-  font-weight:bold;
-  background:#29364d;
-  color:#dce8ff
+  display:inline-block;padding:5px 9px;border-radius:20px;
+  font-size:12px;font-weight:bold;background:#29364d;color:#dce8ff
 }
 .badge.high{background:#652c39;color:#ffb2b8}
 .badge.medium{background:#68451f;color:#ffd28a}
 .badge.low{background:#234c42;color:#8ce5c4}
 .badge.info{background:#293d65;color:#b6ceff}
 .filters{
-  display:grid;
-  grid-template-columns:repeat(auto-fit,minmax(190px,1fr));
-  gap:12px;
-  margin-bottom:15px
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));
+  gap:12px;margin-bottom:15px
 }
 .note{
-  padding:12px 14px;
-  border:1px solid var(--line);
-  border-radius:8px;
-  color:var(--muted);
-  line-height:1.6;
-  margin-top:12px
+  padding:12px 14px;border:1px solid var(--line);
+  border-radius:8px;color:var(--muted);line-height:1.6;margin-top:12px
 }
 .empty{color:var(--muted);padding:12px 0}
+.form-grid{
+  display:grid;grid-template-columns:1fr 1fr;gap:12px
+}
 @media(max-width:600px){
   header{padding:18px;align-items:flex-start;flex-direction:column}
   h1{font-size:18px}
   main{margin:20px auto}
   .panel{padding:16px}
+  .form-grid{grid-template-columns:1fr}
 }
 </style>
 </head>
@@ -154,35 +127,75 @@ a{color:#79aaff;overflow-wrap:anywhere}
     <span class="muted">Monitored Websites</span>
     <div class="metric" id="siteCount">—</div>
   </div>
-
   <div class="panel">
     <span class="muted">Total Scans</span>
     <div class="metric" id="scanCount">—</div>
   </div>
-
   <div class="panel">
     <span class="muted">High Risk Findings</span>
     <div class="metric" id="highCount">—</div>
   </div>
-
   <div class="panel">
     <span class="muted">Medium Risk Findings</span>
     <div class="metric" id="mediumCount">—</div>
   </div>
-
   <div class="panel">
     <span class="muted">Low Risk Findings</span>
     <div class="metric" id="lowCount">—</div>
   </div>
-
   <div class="panel">
     <span class="muted">Informational Findings</span>
     <div class="metric" id="infoCount">—</div>
   </div>
-
   <div class="panel">
     <span class="muted">Database</span>
     <div class="metric" id="dbStatus">—</div>
+  </div>
+</section>
+
+<!-- ADD WEBSITE -->
+<section class="panel">
+  <h2>➕ Add New Website</h2>
+  <p class="muted">
+    Register a Blogger website for automatic security monitoring.
+  </p>
+
+  <form id="addWebsiteForm">
+    <div class="form-grid">
+      <div>
+        <label for="newSiteName">Website Name</label>
+        <input
+          id="newSiteName"
+          type="text"
+          maxlength="100"
+          placeholder="My Blogger Website"
+          required>
+      </div>
+
+      <div>
+        <label for="newSiteURL">Website URL</label>
+        <input
+          id="newSiteURL"
+          type="url"
+          placeholder="https://example.blogspot.com/"
+          required>
+      </div>
+    </div>
+
+    <button id="addWebsiteButton" type="submit">
+      Add Website
+    </button>
+
+    <p id="addStatus" class="muted">
+      Login to register a new website.
+    </p>
+  </form>
+
+  <div class="note">
+    Enter the website's HTTPS homepage URL only.
+    Duplicate URLs cannot be registered.
+    Newly added websites are enabled automatically and will be
+    included in the next scheduled scan.
   </div>
 </section>
 
@@ -231,18 +244,17 @@ a{color:#79aaff;overflow-wrap:anywhere}
   </div>
 
   <div class="note">
-    Important: These are passive scan observations, not proof of an
-    exploitable vulnerability. Missing security headers or other
-    observations may be controlled by Blogger or Google.
+    These are passive scan observations, not proof of exploitable
+    vulnerabilities. Some security headers are controlled by Blogger
+    or Google and cannot be changed by the site owner.
   </div>
 </section>
 
 <section class="panel">
   <h2>Scanner Status</h2>
   <p class="muted">
-    The scheduled GitHub Actions workflow is responsible for running
-    scans. Completed scan results appear in this dashboard after
-    successful uploads to the database.
+    Daily GitHub Actions workflow runs the scanner and uploads
+    results to Cloudflare.
   </p>
   <p class="status" id="workflowStatus">
     Waiting for scan records.
@@ -284,8 +296,9 @@ function safeURL(value) {
 function formatDate(value) {
   if (!value) return "—";
   const d = new Date(value);
-  return Number.isNaN(d.getTime()) ? escapeHTML(value) :
-    escapeHTML(d.toLocaleString());
+  return Number.isNaN(d.getTime())
+    ? escapeHTML(value)
+    : escapeHTML(d.toLocaleString());
 }
 
 function number(value) {
@@ -295,8 +308,8 @@ function number(value) {
 
 function riskClass(value) {
   const risk = String(value || "info").toLowerCase();
-  if (["high","medium","low","info"].includes(risk)) return risk;
-  return "info";
+  return ["high","medium","low","info"].includes(risk)
+    ? risk : "info";
 }
 
 function riskBadge(value) {
@@ -353,25 +366,17 @@ function updateMetrics(data) {
   $("scanCount").textContent =
     number(totals.total_scans ?? scans.length);
 
-  $("highCount").textContent =
-    number(totals.high_count);
-
-  $("mediumCount").textContent =
-    number(totals.medium_count);
-
-  $("lowCount").textContent =
-    number(totals.low_count);
-
-  $("infoCount").textContent =
-    number(totals.info_count);
+  $("highCount").textContent = number(totals.high_count);
+  $("mediumCount").textContent = number(totals.medium_count);
+  $("lowCount").textContent = number(totals.low_count);
+  $("infoCount").textContent = number(totals.info_count);
 
   $("dbStatus").textContent =
     data.database === "connected" ? "Connected" : "Unknown";
 
-  $("workflowStatus").textContent =
-    scans.length
-      ? "Scan records available in database."
-      : "No completed scan records found yet.";
+  $("workflowStatus").textContent = scans.length
+    ? "Scan records available in database."
+    : "No scan records found yet.";
 }
 
 function renderSites(sites) {
@@ -465,6 +470,33 @@ function renderFindings() {
   `;
 }
 
+async function loadDashboard() {
+  if (!token) throw new Error("Please login first.");
+
+  const r = await fetch(API + "/api/summary", {
+    headers: { Authorization: "Bearer " + token }
+  });
+
+  const d = await r.json();
+
+  if (!r.ok) {
+    throw new Error(d.error || "Could not load dashboard.");
+  }
+
+  if (d.status !== "success") {
+    throw new Error("Unexpected dashboard response.");
+  }
+
+  allSites = Array.isArray(d.sites) ? d.sites : [];
+  allFindings = Array.isArray(d.recent_findings)
+    ? d.recent_findings : [];
+
+  updateMetrics(d);
+  renderSites(allSites);
+  renderScans(Array.isArray(d.recent_scans) ? d.recent_scans : []);
+  renderFindings();
+}
+
 async function connect() {
   const enteredToken = $("token").value.trim();
 
@@ -477,46 +509,105 @@ async function connect() {
   $("loginStatus").textContent = "Connecting...";
   $("login").disabled = true;
 
+  token = enteredToken;
+
   try {
-    const r = await fetch(API + "/api/summary", {
-      headers: {
-        Authorization: "Bearer " + enteredToken
-      }
-    });
-
-    const d = await r.json();
-
-    if (!r.ok) {
-      throw new Error(d.error || "Login failed");
-    }
-
-    if (d.status !== "success") {
-      throw new Error("Unexpected dashboard response.");
-    }
-
-    token = enteredToken;
-
-    allSites = Array.isArray(d.sites) ? d.sites : [];
-    allFindings = Array.isArray(d.recent_findings)
-      ? d.recent_findings : [];
+    await loadDashboard();
 
     $("loginStatus").textContent = "Connected successfully";
     $("token").value = "";
-
-    updateMetrics(d);
-    renderSites(allSites);
-    renderScans(Array.isArray(d.recent_scans) ? d.recent_scans : []);
-    renderFindings();
-
-    $("riskFilter").value = "all";
-    $("siteFilter").value = "all";
-
   } catch (e) {
     token = "";
     $("loginStatus").textContent = "Not connected";
     $("error").textContent = e.message;
   } finally {
     $("login").disabled = false;
+  }
+}
+
+// ADD WEBSITE
+async function addWebsite(event) {
+  event.preventDefault();
+
+  if (!token) {
+    $("addStatus").textContent = "Please login first.";
+    $("addStatus").className = "error-text";
+    return;
+  }
+
+  const name = $("newSiteName").value.trim();
+  const rawURL = $("newSiteURL").value.trim();
+  const button = $("addWebsiteButton");
+
+  if (!name || !rawURL) {
+    $("addStatus").textContent = "Enter website name and URL.";
+    $("addStatus").className = "error-text";
+    return;
+  }
+
+  let parsedURL;
+
+  try {
+    parsedURL = new URL(rawURL);
+  } catch {
+    $("addStatus").textContent = "Please enter a valid website URL.";
+    $("addStatus").className = "error-text";
+    return;
+  }
+
+  if (
+    parsedURL.protocol !== "https:" ||
+    parsedURL.pathname !== "/" ||
+    parsedURL.search ||
+    parsedURL.hash ||
+    parsedURL.username ||
+    parsedURL.password
+  ) {
+    $("addStatus").textContent =
+      "Enter an HTTPS homepage URL only, without a page path.";
+    $("addStatus").className = "error-text";
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = "Adding website...";
+  $("addStatus").textContent = "Sending registration request...";
+  $("addStatus").className = "muted";
+
+  try {
+    const r = await fetch(API + "/api/sites", {
+      method: "POST",
+      headers: {
+        "Authorization": "Bearer " + token,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        name: name,
+        url: parsedURL.origin + "/"
+      })
+    });
+
+    const d = await r.json();
+
+    if (!r.ok) {
+      throw new Error(d.error || "Website registration failed.");
+    }
+
+    $("addStatus").textContent =
+      "✓ " + d.message + " Website ID: " + d.website.id;
+    $("addStatus").className = "success";
+
+    $("addWebsiteForm").reset();
+
+    // Refresh websites and dashboard metrics.
+    await loadDashboard();
+
+  } catch (e) {
+    $("addStatus").textContent = e.message;
+    $("addStatus").className = "error-text";
+  } finally {
+    button.disabled = false;
+    button.textContent = "Add Website";
   }
 }
 
@@ -542,12 +633,17 @@ function logout() {
   $("siteFilter").innerHTML =
     '<option value="all">All websites</option>';
 
+  $("addStatus").textContent = "Login to register a new website.";
+  $("addStatus").className = "muted";
+
+  $("addWebsiteForm").reset();
   $("error").textContent = "";
-  $("loginStatus").textContent = "Logged out";
 }
 
 $("login").addEventListener("click", connect);
 $("logout").addEventListener("click", logout);
+
+$("addWebsiteForm").addEventListener("submit", addWebsite);
 
 $("riskFilter").addEventListener("change", renderFindings);
 $("siteFilter").addEventListener("change", renderFindings);
