@@ -12,7 +12,7 @@ export default {
       Response.json(data, { status, headers: cors });
 
     if (request.method === "OPTIONS") {
-      return new Response(null, { headers: cors });
+      return new Response(null, { status: 204, headers: cors });
     }
 
     const url = new URL(request.url);
@@ -30,10 +30,18 @@ export default {
       return respond({ error: "Method not allowed" }, 405);
     }
 
-    // Separate scanner and dashboard authentication
-    const token = ["/api/ingest", "/api/sites"].includes(path)
-      ? env.INGEST_TOKEN
-      : env.DASHBOARD_TOKEN;
+    // Separate scanner and dashboard authentication.
+    // Scanner can only GET enabled websites.
+    // Dashboard can POST new websites.
+    let token;
+
+    if (path === "/api/ingest") {
+      token = env.INGEST_TOKEN;
+    } else if (path === "/api/sites" && request.method === "GET") {
+      token = env.INGEST_TOKEN;
+    } else {
+      token = env.DASHBOARD_TOKEN;
+    }
 
     if (
       !token ||
@@ -42,7 +50,7 @@ export default {
       return respond({ error: "Unauthorized" }, 401);
     }
 
-    // Get enabled websites for scanner
+    // GET: Enabled websites for automated scanner.
     if (path === "/api/sites" && request.method === "GET") {
       try {
         const result = await env.DB.prepare(
@@ -62,11 +70,111 @@ export default {
       }
     }
 
-    // Database test
+    // POST: Add a new website from the private dashboard.
+    if (path === "/api/sites" && request.method === "POST") {
+      try {
+        const raw = await request.text();
+
+        if (new TextEncoder().encode(raw).length > 10000) {
+          return respond({ error: "Request too large" }, 413);
+        }
+
+        let data;
+
+        try {
+          data = JSON.parse(raw);
+        } catch {
+          return respond({ error: "Invalid JSON data" }, 400);
+        }
+
+        if (
+          !data ||
+          typeof data.name !== "string" ||
+          typeof data.url !== "string"
+        ) {
+          return respond({
+            error: "Website name and URL are required"
+          }, 400);
+        }
+
+        const name = data.name.trim();
+        const rawURL = data.url.trim();
+
+        if (!name || name.length > 100) {
+          return respond({
+            error: "Website name must be 1-100 characters"
+          }, 400);
+        }
+
+        if (!rawURL || rawURL.length > 2048) {
+          return respond({ error: "Invalid website URL" }, 400);
+        }
+
+        let websiteURL;
+
+        try {
+          websiteURL = new URL(rawURL);
+        } catch {
+          return respond({ error: "Invalid website URL" }, 400);
+        }
+
+        if (
+          websiteURL.protocol !== "https:" ||
+          !websiteURL.hostname ||
+          websiteURL.username ||
+          websiteURL.password ||
+          websiteURL.pathname !== "/" ||
+          websiteURL.search ||
+          websiteURL.hash
+        ) {
+          return respond({
+            error: "Enter a valid HTTPS website root URL"
+          }, 400);
+        }
+
+        const cleanURL = websiteURL.origin + "/";
+
+        const existing = await env.DB.prepare(
+          "SELECT id FROM sites WHERE url = ?"
+        ).bind(cleanURL).first();
+
+        if (existing) {
+          return respond({
+            error: "This website is already registered",
+            website_id: existing.id
+          }, 409);
+        }
+
+        const result = await env.DB.prepare(
+          `INSERT INTO sites (name, url, enabled)
+           VALUES (?, ?, 1)`
+        ).bind(name, cleanURL).run();
+
+        return respond({
+          status: "success",
+          message: "Website added successfully",
+          website: {
+            id: result.meta.last_row_id,
+            name,
+            url: cleanURL,
+            enabled: 1
+          }
+        }, 201);
+
+      } catch {
+        return respond({
+          error: "Could not add website. Check database configuration."
+        }, 500);
+      }
+    }
+
+    // Database test.
     if (path === "/api/db-test" && request.method === "GET") {
       try {
         const result = await env.DB.prepare(
-          "SELECT id, name, url, enabled FROM sites"
+          `SELECT id, name, url, enabled
+           FROM sites
+           ORDER BY id`
         ).all();
 
         return respond({
@@ -79,7 +187,7 @@ export default {
       }
     }
 
-    // Detailed dashboard summary
+    // Detailed dashboard summary.
     if (path === "/api/summary" && request.method === "GET") {
       try {
         const sites = await env.DB.prepare(
@@ -111,6 +219,7 @@ export default {
           `SELECT
              findings.id,
              findings.scan_id,
+             scans.site_id,
              sites.name AS site_name,
              sites.url AS site_url,
              scans.scanned_at,
@@ -128,10 +237,10 @@ export default {
         const totals = await env.DB.prepare(
           `SELECT
              COUNT(*) AS total_scans,
-             COALESCE(SUM(high_count), 0) AS total_high,
-             COALESCE(SUM(medium_count), 0) AS total_medium,
-             COALESCE(SUM(low_count), 0) AS total_low,
-             COALESCE(SUM(info_count), 0) AS total_info
+             COALESCE(SUM(high_count), 0) AS high_count,
+             COALESCE(SUM(medium_count), 0) AS medium_count,
+             COALESCE(SUM(low_count), 0) AS low_count,
+             COALESCE(SUM(info_count), 0) AS info_count
            FROM scans`
         ).first();
 
@@ -144,14 +253,14 @@ export default {
           totals: totals
         });
 
-      } catch (error) {
+      } catch {
         return respond({
           error: "Database query failed"
         }, 500);
       }
     }
 
-    // Save scanner results
+    // Save scanner results.
     if (path === "/api/ingest" && request.method === "POST") {
       try {
         const raw = await request.text();
@@ -172,19 +281,23 @@ export default {
         }
 
         const site = await env.DB.prepare(
-          "SELECT id FROM sites WHERE url = ? AND enabled = 1"
+          `SELECT id FROM sites
+           WHERE url = ? AND enabled = 1`
         ).bind(data.site_url).first();
 
         if (!site) {
-          return respond({ error: "Website is not registered" }, 404);
+          return respond({
+            error: "Website is not registered or is disabled"
+          }, 404);
         }
 
         const allowedRisks = ["high", "medium", "low", "info"];
 
         const findings = data.findings.map(f => ({
           title: String(f.title || "Security finding").slice(0, 200),
-          risk: allowedRisks.includes(String(f.risk).toLowerCase())
-            ? String(f.risk).toLowerCase() : "info",
+          risk: allowedRisks.includes(
+            String(f.risk).toLowerCase()
+          ) ? String(f.risk).toLowerCase() : "info",
           description: String(f.description || "").slice(0, 2000),
           url: String(f.url || data.site_url).slice(0, 2048)
         }));
@@ -195,7 +308,7 @@ export default {
         const result = await env.DB.prepare(
           `INSERT INTO scans
           (site_id, status, alert_count, high_count,
-          medium_count, low_count, info_count)
+           medium_count, low_count, info_count)
           VALUES (?, 'completed', ?, ?, ?, ?, ?)`
         ).bind(
           site.id,
