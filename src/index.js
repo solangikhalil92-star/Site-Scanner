@@ -20,10 +20,23 @@ export default {
       }, { headers: corsHeaders });
     }
 
-    if (url.pathname === "/api/summary") {
-      return Response.json({
-        message: "Authentication will be configured next."
-      }, { status: 401, headers: corsHeaders });
+    if (url.pathname === "/api/db-test") {
+      try {
+        const result = await env.DB.prepare(
+          "SELECT id, name, url, enabled FROM sites"
+        ).all();
+
+        return Response.json({
+          status: "success",
+          database: "connected",
+          sites: result.results
+        }, { headers: corsHeaders });
+      } catch (error) {
+        return Response.json({
+          status: "error",
+          message: "Database query failed"
+        }, { status: 500, headers: corsHeaders });
+      }
     }
 
     return Response.json({
