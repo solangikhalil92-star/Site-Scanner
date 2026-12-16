@@ -32,11 +32,13 @@ export default {
 
     const auth = request.headers.get("Authorization");
 
-    if (!env.DASHBOARD_TOKEN ||
-        auth !== `Bearer ${env.DASHBOARD_TOKEN}`) {
-      return respond({ error: "Unauthorized" }, 401);
-    }
+const expectedToken = path === "/api/ingest"
+  ? env.INGEST_TOKEN
+  : env.DASHBOARD_TOKEN;
 
+if (!expectedToken || auth !== `Bearer ${expectedToken}`) {
+  return respond({ error: "Unauthorized" }, 401);
+}
     if (path === "/api/db-test" && request.method === "GET") {
       try {
         const result = await env.DB.prepare(
