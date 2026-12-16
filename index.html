@@ -1,69 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script>
+window.WORKER_API_URL = "https://site-scanner.solangikhalil92.workers.dev";
+</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blogger Security Manager</title>
+<style>
+:root {
+  --bg:#0b1120;--panel:#151f32;--line:#29364d;
+  --text:#edf3ff;--muted:#9aabc4;--blue:#548cff;
+  --green:#25c58b;--red:#f16b75;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);
+font:15px Arial,sans-serif}
+header{padding:22px 5%;border-bottom:1px solid var(--line);
+display:flex;justify-content:space-between;align-items:center}
+h1{font-size:22px;margin:0}
+main{max-width:1100px;margin:35px auto;padding:0 18px}
+.panel{background:var(--panel);border:1px solid var(--line);
+border-radius:12px;padding:22px;margin-bottom:20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:15px}
+.metric{font-size:27px;font-weight:bold;margin-top:12px}
+.muted{color:var(--muted)}
+input{width:100%;padding:13px;background:#0b1425;
+border:1px solid var(--line);border-radius:7px;color:white;margin:8px 0}
+button{padding:12px 18px;background:var(--blue);color:white;
+border:0;border-radius:7px;cursor:pointer;font-weight:bold}
+button.secondary{background:#29364d}
+button:disabled{opacity:.5;cursor:not-allowed}
+.status{color:var(--green)}
+#error{color:#ff9299;white-space:pre-wrap}
+table{width:100%;border-collapse:collapse}
+td,th{text-align:left;padding:12px;border-bottom:1px solid var(--line)}
+@media(max-width:600px){header{padding:18px;gap:10px}h1{font-size:18px}main{margin:20px auto}}
+</style>
+</head>
+<body>
+<header>
+  <h1>🛡 Blogger Security Manager</h1>
+  <span class="status" id="apiStatus">Checking API...</span>
+</header>
+<main>
+  <section class="panel">
+    <h2>Secure Dashboard Login</h2>
+    <p class="muted">Enter your private dashboard token.</p>
+    <input id="token" type="password" placeholder="DASHBOARD_TOKEN">
+    <button id="login">Connect Dashboard</button>
+    <button class="secondary" id="logout">Logout</button>
+    <p id="loginStatus" class="muted">Not connected</p>
+    <p id="error"></p>
+  </section>
 
-if (path === "/api/summary" && request.method === "GET") {
+  <section class="grid">
+    <div class="panel"><span class="muted">Monitored Websites</span>
+      <div class="metric" id="siteCount">—</div></div>
+    <div class="panel"><span class="muted">Total Scans</span>
+      <div class="metric" id="scanCount">—</div></div>
+    <div class="panel"><span class="muted">High Risk Alerts</span>
+      <div class="metric" id="highCount">—</div></div>
+    <div class="panel"><span class="muted">Database</span>
+      <div class="metric" id="dbStatus">—</div></div>
+  </section>
+
+  <section class="panel">
+    <h2>Monitored Websites</h2>
+    <div id="sites" class="muted">Login to load website records.</div>
+  </section>
+
+  <section class="panel">
+    <h2>Recent Scan History</h2>
+    <div id="scans" class="muted">No scan records loaded.</div>
+  </section>
+
+  <section class="panel">
+    <h2>Scanner Status</h2>
+    <p class="muted">Automated scanning is not configured yet.</p>
+    <button class="secondary" disabled>Start Security Scan — Coming Soon</button>
+  </section>
+</main>
+
+<script>
+const API = "https://site-scanner.solangikhalil92.workers.dev";
+const $ = id => document.getElementById(id);
+let token = "";
+
+async function checkHealth(){
   try {
-    const sites = await env.DB.prepare(
-      `SELECT id, name, url, enabled
-       FROM sites
-       ORDER BY id`
-    ).all();
-
-    const scans = await env.DB.prepare(
-      `SELECT
-        scans.id,
-        scans.site_id,
-        sites.name AS site_name,
-        sites.url AS site_url,
-        scans.scanned_at,
-        scans.status,
-        scans.alert_count,
-        scans.high_count,
-        scans.medium_count,
-        scans.low_count,
-        scans.info_count
-       FROM scans
-       LEFT JOIN sites ON sites.id = scans.site_id
-       ORDER BY scans.scanned_at DESC
-       LIMIT 50`
-    ).all();
-
-    const findings = await env.DB.prepare(
-      `SELECT
-        findings.id,
-        findings.scan_id,
-        sites.name AS site_name,
-        sites.url AS site_url,
-        scans.scanned_at,
-        findings.title,
-        findings.risk,
-        findings.description,
-        findings.url
-       FROM findings
-       JOIN scans ON scans.id = findings.scan_id
-       JOIN sites ON sites.id = scans.site_id
-       ORDER BY scans.scanned_at DESC, findings.id DESC
-       LIMIT 200`
-    ).all();
-
-    const totals = await env.DB.prepare(
-      `SELECT
-        COUNT(*) AS total_scans,
-        COALESCE(SUM(high_count), 0) AS total_high
-       FROM scans`
-    ).first();
-
-    return respond({
-      status: "success",
-      database: "connected",
-      sites: sites.results,
-      recent_scans: scans.results,
-      recent_findings: findings.results,
-      total_scans: totals.total_scans,
-      total_high: totals.total_high
-    });
-
-  } catch (error) {
-    return respond({
-      error: "Database query failed"
-    }, 500);
+    const r = await fetch(API + "/api/health");
+    const d = await r.json();
+    $("apiStatus").textContent =
+      r.ok && d.status === "online" ? "● API Online" : "API Error";
+  } catch {
+    $("apiStatus").textContent = "● API Offline";
   }
 }
+function showTable(items, columns){
+  if(!items || !items.length) return "<p>No records found.</p>";
+  return "<div style='overflow-x:auto'><table><thead><tr>" +
+    columns.map(c=>"<th>"+c[1]+"</th>").join("") +
+    "</tr></thead><tbody>" +
+    items.map(item=>"<tr>"+columns.map(c=>
+      "<td>"+String(item[c[0]] ?? "—").replace(/[&<>"]/g,
+      ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]))+"</td>"
+    ).join("")+"</tr>").join("")+"</tbody></table></div>";
+}
+async function connect(){
+  token = $("token").value.trim();
+  if(!token){$("error").textContent="Enter your dashboard token.";return;}
+  $("error").textContent="";
+  $("loginStatus").textContent="Connecting...";
+  try{
+    const r=await fetch(API+"/api/summary",{
+      headers:{Authorization:"Bearer "+token}
+    });
+    const d=await r.json();
+    if(!r.ok) throw new Error(d.error || "Login failed");
+    $("loginStatus").textContent="Connected successfully";
+    $("siteCount").textContent=d.sites.length;
+    $("scanCount").textContent=d.recent_scans.length;
+    $("highCount").textContent=d.recent_scans.reduce((n,s)=>n+(s.high_count||0),0);
+    $("dbStatus").textContent="Connected";
+    $("sites").innerHTML=showTable(d.sites,[
+      ["id","ID"],["name","Website"],["url","URL"],["enabled","Enabled"]
+    ]);
+    $("scans").innerHTML=showTable(d.recent_scans,[
+      ["scanned_at","Date"],["status","Status"],
+      ["alert_count","Alerts"],["high_count","High"]
+    ]);
+  }catch(e){
+    $("loginStatus").textContent="Not connected";
+    $("error").textContent=e.message;
+    token="";
+  }
+}
+$("login").addEventListener("click",connect);
+$("logout").addEventListener("click",()=>{
+  token="";
+  $("token").value="";
+  $("loginStatus").textContent="Logged out";
+  $("siteCount").textContent="—";
+  $("scanCount").textContent="—";
+  $("highCount").textContent="—";
+  $("dbStatus").textContent="—";
+  $("sites").textContent="Login to load website records.";
+  $("scans").textContent="No scan records loaded.";
+  $("error").textContent="";
+});
+checkHealth();
+</script>
+</body>
+</html>
