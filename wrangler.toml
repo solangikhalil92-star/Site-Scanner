@@ -6,4 +6,4 @@ compatibility_date = "2026-12-16"
 [[d1_databases]]
 binding = "DB"
 database_name = "blogger-security-db"
-database_id = "PASTE_YOUR_DATABASE_ID_HERE"
+database_id = "9c57c73e-a4f3-4b6c-a698-9292486b7fda"
