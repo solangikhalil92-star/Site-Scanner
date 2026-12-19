@@ -32,6 +32,7 @@ header{
 }
 h1{font-size:22px;margin:0}
 h2{font-size:19px;margin:0 0 16px}
+h3{font-size:16px}
 main{max-width:1250px;margin:35px auto;padding:0 18px}
 .panel{
   background:var(--panel);border:1px solid var(--line);
@@ -44,10 +45,15 @@ main{max-width:1250px;margin:35px auto;padding:0 18px}
 .metric{font-size:27px;font-weight:bold;margin-top:12px}
 .muted{color:var(--muted)}
 label{display:block;color:var(--muted);font-size:13px;margin-top:10px}
-input,select{
+input,select,textarea{
   width:100%;padding:13px;background:#0b1425;
   border:1px solid var(--line);border-radius:7px;
-  color:white;margin:8px 0
+  color:white;margin:8px 0;font:inherit
+}
+textarea{
+  min-height:220px;resize:vertical;
+  line-height:1.5;font-family:Consolas,monospace;
+  font-size:13px
 }
 button{
   padding:12px 18px;background:var(--blue);color:white;
@@ -123,6 +129,32 @@ a{color:#79aaff;overflow-wrap:anywhere}
   padding-top:12px
 }
 .connection-status{margin-top:9px}
+.code-output{
+  min-height:260px;
+  white-space:pre;
+  overflow:auto;
+  background:#08101e;
+  border:1px solid var(--line);
+  border-radius:8px;
+  padding:14px;
+  color:#d9e6ff;
+  font:13px/1.5 Consolas,monospace;
+  overflow-wrap:normal
+}
+.action-row{
+  display:flex;gap:10px;flex-wrap:wrap;margin-top:12px
+}
+.action-row button{margin:0}
+.job-item{
+  border:1px solid var(--line);
+  border-radius:8px;
+  padding:12px;
+  margin:9px 0;
+  background:#0b1425
+}
+.job-item button{margin-top:8px}
+.status-line{margin-top:12px;white-space:pre-wrap;line-height:1.5}
+.small{font-size:12px}
 @media(max-width:600px){
   header{padding:18px;align-items:flex-start;flex-direction:column}
   h1{font-size:18px}
@@ -130,6 +162,7 @@ a{color:#79aaff;overflow-wrap:anywhere}
   .panel{padding:16px}
   .form-grid{grid-template-columns:1fr}
   .site-cards{grid-template-columns:1fr}
+  .action-row button{width:100%}
 }
 </style>
 </head>
@@ -231,6 +264,96 @@ a{color:#79aaff;overflow-wrap:anywhere}
   <div id="sites" class="muted">Login to load website records.</div>
 </section>
 
+<!-- AI AUTOFIX PANEL -->
+
+<section class="panel" id="autofixPanel">
+  <h2>🤖 AI Blogger Auto-Fix Manager</h2>
+
+  <p class="muted">
+    Audit your Blogger Classic Theme or single-page website code.
+    AI will prepare a corrected version for your review.
+  </p>
+
+  <div class="note">
+    <strong>Important:</strong>
+    Your original code is backed up before AI processing.
+    Corrected code is only a suggestion. It is not automatically
+    published to Blogger. Review and manually publish approved code.
+    Always keep your own theme XML backup as well.
+  </div>
+
+  <label for="autofixSite">Select registered website</label>
+  <select id="autofixSite">
+    <option value="">Login to load websites</option>
+  </select>
+
+  <label for="autofixType">Select website code type</label>
+  <select id="autofixType">
+    <option value="theme">Blogger Classic Theme (XML / HTML)</option>
+    <option value="homepage">Single Homepage (HTML)</option>
+  </select>
+
+  <label for="autofixItemId">Content ID (optional)</label>
+  <input id="autofixItemId" type="text"
+         maxlength="150"
+         placeholder="Optional reference, e.g. theme-main">
+
+  <label for="autofixContent">Paste complete original code</label>
+  <textarea id="autofixContent"
+    placeholder="Paste your complete Blogger Theme XML or Homepage HTML code here..."
+    spellcheck="false"></textarea>
+
+  <p class="muted small" id="autofixSize">
+    Paste the complete source code. Do not paste passwords, API keys,
+    OAuth secrets or private tokens.
+  </p>
+
+  <div class="action-row">
+    <button id="runAutofix" type="button">
+      Run AI Audit & Generate Fix
+    </button>
+    <button id="clearAutofix" type="button" class="secondary">
+      Clear Code
+    </button>
+    <button id="refreshJobs" type="button" class="secondary">
+      Refresh Previous Jobs
+    </button>
+  </div>
+
+  <p id="autofixStatus" class="status-line muted">
+    Login to use AI Auto-Fix.
+  </p>
+
+  <div id="autofixResult" hidden>
+    <h3>AI Correction Result</h3>
+    <p id="autofixJobInfo" class="muted"></p>
+
+    <label>Corrected code</label>
+    <textarea id="correctedCode" readonly
+      spellcheck="false"></textarea>
+
+    <div class="action-row">
+      <button id="downloadCorrected" type="button">
+        Download Corrected Code
+      </button>
+      <button id="copyCorrected" type="button" class="secondary">
+        Copy Corrected Code
+      </button>
+    </div>
+
+    <div class="note">
+      Review the corrected code before publishing.
+      The dashboard does not automatically change your Blogger theme,
+      posts or pages.
+    </div>
+  </div>
+
+  <h3 style="margin-top:25px">Previous Auto-Fix Jobs</h3>
+  <div id="autofixJobs" class="muted">
+    Login to load previous Auto-Fix jobs.
+  </div>
+</section>
+
 <section class="panel">
   <h2>Recent Scan History</h2>
   <div id="scans" class="muted">No scan records loaded.</div>
@@ -291,6 +414,8 @@ let token = "";
 let allFindings = [];
 let allSites = [];
 let bloggerConnections = {};
+let lastCorrectedCode = "";
+let lastAutofixJobId = null;
 
 function escapeHTML(value) {
   return String(value ?? "—").replace(/[&<>"']/g, ch => ({
@@ -333,6 +458,33 @@ function riskBadge(value) {
   return `<span class="badge ${risk}">${escapeHTML(risk.toUpperCase())}</span>`;
 }
 
+async function apiFetch(path, options = {}) {
+  if (!token) throw new Error("Please login first.");
+
+  const headers = {
+    ...(options.headers || {}),
+    Authorization: "Bearer " + token
+  };
+
+  const response = await fetch(API + path, {
+    ...options,
+    headers
+  });
+
+  let data = {};
+  try {
+    data = await response.json();
+  } catch {
+    throw new Error("Server returned an invalid response.");
+  }
+
+  if (!response.ok) {
+    throw new Error(data.error || data.message || "Request failed: " + response.status);
+  }
+
+  return data;
+}
+
 async function checkHealth() {
   try {
     const r = await fetch(API + "/api/health");
@@ -371,7 +523,7 @@ function updateMetrics(data) {
     : "No scan records found yet.";
 }
 
-/* WEBSITE CARDS AND GMAIL CONNECTION BUTTONS */
+/* WEBSITE CARDS */
 
 function renderSites(sites) {
   if (!Array.isArray(sites) || !sites.length) {
@@ -379,6 +531,7 @@ function renderSites(sites) {
       '<p class="empty">No websites registered.</p>';
 
     updateSiteFilter([]);
+    updateAutofixSiteOptions([]);
     return;
   }
 
@@ -392,10 +545,7 @@ function renderSites(sites) {
         return `
           <article class="site-card">
             <h3>${escapeHTML(site.name)}</h3>
-
-            <div class="site-url">
-              ${escapeHTML(site.url)}
-            </div>
+            <div class="site-url">${escapeHTML(site.url)}</div>
 
             <p class="muted">
               Website ID: ${escapeHTML(site.id)}
@@ -412,15 +562,11 @@ function renderSites(sites) {
               <strong>Google / Blogger Account</strong>
 
               ${connected
-                ? `<div class="connection-status status">
-                     ● Connected
-                   </div>
+                ? `<div class="connection-status status">● Connected</div>
                    <span class="connection-email">
                      ${escapeHTML(c.email || "Google account connected")}
                    </span>`
-                : `<div class="connection-status muted">
-                     Not connected
-                   </div>`}
+                : `<div class="connection-status muted">Not connected</div>`}
 
               <button
                 type="button"
@@ -438,6 +584,7 @@ function renderSites(sites) {
   `;
 
   updateSiteFilter(sites);
+  updateAutofixSiteOptions(sites);
 }
 
 function updateSiteFilter(sites) {
@@ -445,6 +592,24 @@ function updateSiteFilter(sites) {
   const previous = select.value;
 
   select.innerHTML = '<option value="all">All websites</option>';
+
+  sites.forEach(site => {
+    const option = document.createElement("option");
+    option.value = String(site.id);
+    option.textContent = site.name || site.url || "Website";
+    select.appendChild(option);
+  });
+
+  if ([...select.options].some(o => o.value === previous)) {
+    select.value = previous;
+  }
+}
+
+function updateAutofixSiteOptions(sites) {
+  const select = $("autofixSite");
+  const previous = select.value;
+
+  select.innerHTML = '<option value="">Select a website</option>';
 
   sites.forEach(site => {
     const option = document.createElement("option");
@@ -521,7 +686,6 @@ function renderFindings() {
         <tbody>
           ${filtered.map(item => {
             const url = safeURL(item.url);
-
             const link = url
               ? `<a href="${escapeHTML(url)}" target="_blank"
                    rel="noopener noreferrer">Open URL</a>`
@@ -546,7 +710,7 @@ function renderFindings() {
   `;
 }
 
-/* LOAD SCANNER FIRST, THEN TRY BLOGGER CONNECTIONS */
+/* LOAD DASHBOARD */
 
 async function loadDashboard() {
   if (!token) throw new Error("Please login first.");
@@ -555,72 +719,47 @@ async function loadDashboard() {
   $("connectionApiStatus").textContent =
     "Checking Blogger connection service...";
 
-  const response = await fetch(API + "/api/summary", {
-    headers: {
-      Authorization: "Bearer " + token
-    }
-  });
+  const data = await apiFetch("/api/summary");
 
-  const data = await response.json();
-
-  if (!response.ok || data.status !== "success") {
+  if (data.status !== "success") {
     throw new Error(data.error || "Could not load dashboard.");
   }
 
   allSites = Array.isArray(data.sites) ? data.sites : [];
-
   allFindings = Array.isArray(data.recent_findings)
     ? data.recent_findings : [];
 
-  /* Existing scanner dashboard is rendered independently */
   updateMetrics(data);
-
   renderScans(
     Array.isArray(data.recent_scans) ? data.recent_scans : []
   );
 
-  /* Start with empty connection list */
   bloggerConnections = {};
 
-  /* Blogger connection API is optional for scanner display */
   try {
-    const connectionResponse = await fetch(
-      API + "/api/blogger/connections",
-      {
-        headers: {
-          Authorization: "Bearer " + token
-        }
-      }
-    );
+    const connectionData = await apiFetch("/api/blogger/connections");
 
-    if (connectionResponse.ok) {
-      const connectionData = await connectionResponse.json();
-
-      if (Array.isArray(connectionData.connections)) {
-        connectionData.connections.forEach(c => {
-          bloggerConnections[String(c.site_id)] = c;
-        });
-      }
-
-      $("connectionApiStatus").textContent =
-        "Blogger connection service checked.";
-    } else {
-      $("connectionApiStatus").textContent =
-        "Connection service unavailable. Scanner is still working.";
+    if (Array.isArray(connectionData.connections)) {
+      connectionData.connections.forEach(c => {
+        bloggerConnections[String(c.site_id)] = c;
+      });
     }
+
+    $("connectionApiStatus").textContent =
+      "Blogger connection service checked.";
   } catch (error) {
     $("connectionApiStatus").textContent =
       "Could not load Gmail connection status. Scanner remains available.";
-
     console.warn("Blogger connection service:", error);
   }
 
-  /* Always render websites, even if connection API fails */
   renderSites(allSites);
   renderFindings();
+
+  await loadAutofixJobs();
 }
 
-/* DASHBOARD LOGIN */
+/* LOGIN */
 
 async function connect() {
   const enteredToken = $("token").value.trim();
@@ -638,9 +777,10 @@ async function connect() {
 
   try {
     await loadDashboard();
-
     $("loginStatus").textContent = "Connected successfully";
     $("token").value = "";
+    $("autofixStatus").textContent =
+      "Dashboard connected. Select a website to start an audit.";
   } catch (e) {
     token = "";
     $("loginStatus").textContent = "Not connected";
@@ -695,23 +835,14 @@ async function addWebsite(event) {
   button.textContent = "Adding website...";
 
   try {
-    const r = await fetch(API + "/api/sites", {
+    const d = await apiFetch("/api/sites", {
       method: "POST",
-      headers: {
-        Authorization: "Bearer " + token,
-        "Content-Type": "application/json"
-      },
+      headers: {"Content-Type":"application/json"},
       body: JSON.stringify({
         name,
         url: parsedURL.origin + "/"
       })
     });
-
-    const d = await r.json();
-
-    if (!r.ok) {
-      throw new Error(d.error || "Website registration failed.");
-    }
 
     $("addStatus").textContent =
       "✓ " + d.message + " Website ID: " + d.website.id;
@@ -729,7 +860,7 @@ async function addWebsite(event) {
   }
 }
 
-/* CONNECT INDIVIDUAL BLOGGER WEBSITE TO GOOGLE ACCOUNT */
+/* CONNECT BLOGGER */
 
 async function connectBlogger(siteId, button) {
   if (!token) {
@@ -750,23 +881,14 @@ async function connectBlogger(siteId, button) {
   button.textContent = "Starting Google connection...";
 
   try {
-    const response = await fetch(API + "/api/blogger/connect", {
+    const data = await apiFetch("/api/blogger/connect", {
       method: "POST",
-      headers: {
-        Authorization: "Bearer " + token,
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        site_id: siteId
-      })
+      headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({site_id:siteId})
     });
 
-    const data = await response.json();
-
-    if (!response.ok || !data.auth_url) {
-      throw new Error(
-        data.error || "Could not start Google connection."
-      );
+    if (!data.auth_url) {
+      throw new Error(data.error || "Could not start Google connection.");
     }
 
     const authURL = safeURL(data.auth_url);
@@ -786,6 +908,300 @@ async function connectBlogger(siteId, button) {
   }
 }
 
+/* AI AUTOFIX */
+
+function setAutofixStatus(message, type = "muted") {
+  $("autofixStatus").textContent = message;
+  $("autofixStatus").className = "status-line " + type;
+}
+
+function getAutofixError(data) {
+  return data?.error || data?.message || "AI Auto-Fix request failed.";
+}
+
+async function runAutofix() {
+  if (!token) {
+    setAutofixStatus("Please login first.", "error-text");
+    return;
+  }
+
+  const siteId = $("autofixSite").value;
+  const itemType = $("autofixType").value;
+  const itemId = $("autofixItemId").value.trim();
+  const content = $("autofixContent").value;
+
+  if (!siteId) {
+    setAutofixStatus("Please select a registered website.", "error-text");
+    return;
+  }
+
+  if (!content.trim()) {
+    setAutofixStatus("Please paste your original website code first.", "error-text");
+    return;
+  }
+
+  if (content.length > 40000) {
+    setAutofixStatus(
+      "Code is too large. The current Worker limit is 40,000 characters. Reduce the code size or increase the Worker limit before submitting.",
+      "error-text"
+    );
+    return;
+  }
+
+  const payload = {
+    site_id:Number(siteId),
+    item_type:itemType,
+    content:content
+  };
+
+  if (itemId) payload.item_id = itemId;
+
+  const requestBody = JSON.stringify(payload);
+  const requestBytes = new TextEncoder().encode(requestBody).length;
+
+  if (requestBytes > 45000) {
+    setAutofixStatus(
+      "Request exceeds the current Worker request-size limit. The code needs a larger Worker limit before it can be processed.",
+      "error-text"
+    );
+    return;
+  }
+
+  const button = $("runAutofix");
+  button.disabled = true;
+  button.textContent = "AI is processing...";
+
+  $("autofixResult").hidden = true;
+  lastCorrectedCode = "";
+  lastAutofixJobId = null;
+
+  setAutofixStatus(
+    "Submitting code for audit. Your original code will be backed up first..."
+  );
+
+  try {
+    const response = await fetch(API + "/api/autofix/audit", {
+      method:"POST",
+      headers:{
+        Authorization:"Bearer " + token,
+        "Content-Type":"application/json"
+      },
+      body:requestBody
+    });
+
+    let data = {};
+    try {
+      data = await response.json();
+    } catch {
+      throw new Error("Server returned an invalid response.");
+    }
+
+    if (!response.ok || data.status === "error") {
+      throw new Error(getAutofixError(data));
+    }
+
+    const job = data.job || data;
+    const corrected =
+      data.corrected_content ||
+      job.corrected_content ||
+      data.corrected ||
+      "";
+
+    if (!corrected) {
+      throw new Error(
+        data.error ||
+        "No corrected code was returned. Check the Auto-Fix job status."
+      );
+    }
+
+    lastCorrectedCode = corrected;
+    lastAutofixJobId = data.job_id || job.id || null;
+
+    $("correctedCode").value = corrected;
+    $("autofixResult").hidden = false;
+
+    $("autofixJobInfo").textContent =
+      "Job ID: " + (lastAutofixJobId || "Not provided") +
+      " | Status: " + (job.status || data.status || "needs_review") +
+      " | Published: No";
+
+    setAutofixStatus(
+      "AI correction generated. Review the corrected code before using it.",
+      "success"
+    );
+
+    await loadAutofixJobs();
+
+  } catch (error) {
+    setAutofixStatus(
+      "Auto-Fix failed: " + error.message,
+      "error-text"
+    );
+    await loadAutofixJobs();
+  } finally {
+    button.disabled = false;
+    button.textContent = "Run AI Audit & Generate Fix";
+  }
+}
+
+/* LOAD PREVIOUS JOBS */
+
+async function loadAutofixJobs() {
+  if (!token) {
+    $("autofixJobs").textContent = "Login to load previous Auto-Fix jobs.";
+    return;
+  }
+
+  const siteId = $("autofixSite").value;
+  let path = "/api/autofix/jobs";
+
+  if (siteId) {
+    path += "?site_id=" + encodeURIComponent(siteId);
+  }
+
+  try {
+    const data = await apiFetch(path);
+    const jobs = Array.isArray(data.jobs) ? data.jobs : [];
+
+    if (!jobs.length) {
+      $("autofixJobs").innerHTML =
+        '<p class="empty">No previous Auto-Fix jobs found.</p>';
+      return;
+    }
+
+    $("autofixJobs").innerHTML = jobs.map(job => `
+      <div class="job-item">
+        <strong>Job #${escapeHTML(job.id)}</strong>
+        <p class="muted small">
+          Type: ${escapeHTML(job.item_type)}
+          | Status: ${escapeHTML(job.status)}
+        </p>
+        <p>${escapeHTML(job.issue || "AI code audit")}</p>
+        <p class="muted small">
+          Created: ${formatDate(job.created_at)}
+        </p>
+        <button type="button"
+          class="secondary"
+          data-job-id="${escapeHTML(job.id)}"
+          onclick="viewAutofixJob(${Number(job.id)})">
+          View Job Result
+        </button>
+      </div>
+    `).join("");
+
+  } catch (error) {
+    $("autofixJobs").textContent =
+      "Could not load Auto-Fix jobs: " + error.message;
+  }
+}
+
+/* VIEW SAVED JOB */
+
+async function viewAutofixJob(jobId) {
+  if (!token) {
+    alert("Please login first.");
+    return;
+  }
+
+  setAutofixStatus("Loading saved Auto-Fix job...");
+
+  try {
+    const data = await apiFetch(
+      "/api/autofix/job?id=" + encodeURIComponent(jobId)
+    );
+
+    const job = data.job || data;
+    const backup = data.backup || data;
+
+    const corrected =
+      backup.corrected_content ||
+      job.corrected_content ||
+      data.corrected_content ||
+      "";
+
+    if (!corrected) {
+      throw new Error(
+        "Corrected code is not available for this job. Status: " +
+        (job.status || "unknown")
+      );
+    }
+
+    lastCorrectedCode = corrected;
+    lastAutofixJobId = jobId;
+
+    $("correctedCode").value = corrected;
+    $("autofixResult").hidden = false;
+
+    $("autofixJobInfo").textContent =
+      "Job ID: " + jobId +
+      " | Status: " + (job.status || "unknown") +
+      " | Published: No";
+
+    setAutofixStatus("Saved correction loaded successfully.", "success");
+
+    $("autofixResult").scrollIntoView({
+      behavior:"smooth",
+      block:"start"
+    });
+
+  } catch (error) {
+    setAutofixStatus(
+      "Could not load job: " + error.message,
+      "error-text"
+    );
+  }
+}
+
+/* DOWNLOAD CORRECTED CODE */
+
+function downloadCorrected() {
+  const code = $("correctedCode").value;
+
+  if (!code) {
+    alert("No corrected code available.");
+    return;
+  }
+
+  const type = $("autofixType").value;
+  const extension = type === "theme" ? "xml" : "html";
+
+  const blob = new Blob([code], {
+    type:"text/plain;charset=utf-8"
+  });
+
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+
+  a.href = url;
+  a.download =
+    "blogger-autofix-" +
+    (lastAutofixJobId || "corrected") +
+    "." + extension;
+
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+
+  URL.revokeObjectURL(url);
+}
+
+async function copyCorrected() {
+  const code = $("correctedCode").value;
+
+  if (!code) {
+    alert("No corrected code available.");
+    return;
+  }
+
+  try {
+    await navigator.clipboard.writeText(code);
+    alert("Corrected code copied.");
+  } catch {
+    $("correctedCode").select();
+    alert("Select and copy the code manually.");
+  }
+}
+
 /* OAUTH CALLBACK MESSAGE */
 
 window.addEventListener("message", async event => {
@@ -796,7 +1212,6 @@ window.addEventListener("message", async event => {
 
     try {
       await loadDashboard();
-
       alert(
         "Google connection process completed. Check the account status on the website card."
       );
@@ -813,6 +1228,8 @@ function logout() {
   allSites = [];
   allFindings = [];
   bloggerConnections = {};
+  lastCorrectedCode = "";
+  lastAutofixJobId = null;
 
   $("token").value = "";
   $("loginStatus").textContent = "Logged out";
@@ -844,6 +1261,18 @@ function logout() {
   $("siteFilter").innerHTML =
     '<option value="all">All websites</option>';
 
+  $("autofixSite").innerHTML =
+    '<option value="">Login to load websites</option>';
+
+  $("autofixContent").value = "";
+  $("correctedCode").value = "";
+  $("autofixResult").hidden = true;
+
+  $("autofixJobs").textContent =
+    "Login to load previous Auto-Fix jobs.";
+
+  setAutofixStatus("Login to use AI Auto-Fix.");
+
   $("addStatus").textContent =
     "Login to register a new website.";
 
@@ -871,6 +1300,43 @@ $("siteFilter").addEventListener(
   "change",
   renderFindings
 );
+
+$("runAutofix").addEventListener(
+  "click",
+  runAutofix
+);
+
+$("clearAutofix").addEventListener("click", () => {
+  $("autofixContent").value = "";
+  setAutofixStatus("Code input cleared.");
+});
+
+$("refreshJobs").addEventListener(
+  "click",
+  loadAutofixJobs
+);
+
+$("autofixSite").addEventListener(
+  "change",
+  loadAutofixJobs
+);
+
+$("downloadCorrected").addEventListener(
+  "click",
+  downloadCorrected
+);
+
+$("copyCorrected").addEventListener(
+  "click",
+  copyCorrected
+);
+
+$("autofixContent").addEventListener("input", () => {
+  const length = $("autofixContent").value.length;
+  $("autofixSize").textContent =
+    length.toLocaleString() +
+    " characters entered. Current Worker content limit: 40,000 characters.";
+});
 
 $("token").addEventListener("keydown", event => {
   if (event.key === "Enter") connect();
