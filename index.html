@@ -54,6 +54,7 @@ button{
   border:0;border-radius:7px;cursor:pointer;font-weight:bold
 }
 button.secondary{background:#29364d}
+button.connect-blogger{background:#16866a;margin:4px 0}
 button:disabled{opacity:.5;cursor:not-allowed}
 .status{color:var(--green)}
 #error{color:#ff9299;white-space:pre-wrap}
@@ -88,6 +89,10 @@ a{color:#79aaff;overflow-wrap:anywhere}
 .empty{color:var(--muted);padding:12px 0}
 .form-grid{
   display:grid;grid-template-columns:1fr 1fr;gap:12px
+}
+.connection-email{
+  display:block;color:var(--green);font-size:12px;margin-top:6px;
+  overflow-wrap:anywhere
 }
 @media(max-width:600px){
   header{padding:18px;align-items:flex-start;flex-direction:column}
@@ -153,71 +158,49 @@ a{color:#79aaff;overflow-wrap:anywhere}
   </div>
 </section>
 
-<!-- ADD WEBSITE -->
 <section class="panel">
   <h2>➕ Add New Website</h2>
-  <p class="muted">
-    Register a Blogger website for automatic security monitoring.
-  </p>
+  <p class="muted">Register a Blogger website for automatic security monitoring.</p>
 
   <form id="addWebsiteForm">
     <div class="form-grid">
       <div>
         <label for="newSiteName">Website Name</label>
-        <input
-          id="newSiteName"
-          type="text"
-          maxlength="100"
-          placeholder="My Blogger Website"
-          required>
+        <input id="newSiteName" type="text" maxlength="100"
+          placeholder="My Blogger Website" required>
       </div>
-
       <div>
         <label for="newSiteURL">Website URL</label>
-        <input
-          id="newSiteURL"
-          type="url"
-          placeholder="https://example.blogspot.com/"
-          required>
+        <input id="newSiteURL" type="url"
+          placeholder="https://example.blogspot.com/" required>
       </div>
     </div>
 
-    <button id="addWebsiteButton" type="submit">
-      Add Website
-    </button>
-
-    <p id="addStatus" class="muted">
-      Login to register a new website.
-    </p>
+    <button id="addWebsiteButton" type="submit">Add Website</button>
+    <p id="addStatus" class="muted">Login to register a new website.</p>
   </form>
 
   <div class="note">
     Enter the website's HTTPS homepage URL only.
     Duplicate URLs cannot be registered.
-    Newly added websites are enabled automatically and will be
-    included in the next scheduled scan.
+    Newly added websites are enabled automatically.
   </div>
 </section>
 
 <section class="panel">
-  <h2>Monitored Websites</h2>
-  <div id="sites" class="muted">
-    Login to load website records.
-  </div>
+  <h2>Monitored Websites & Blogger Connections</h2>
+  <p class="muted">Connect each Blogger website to its corresponding Google account.</p>
+  <div id="sites" class="muted">Login to load website records.</div>
 </section>
 
 <section class="panel">
   <h2>Recent Scan History</h2>
-  <div id="scans" class="muted">
-    No scan records loaded.
-  </div>
+  <div id="scans" class="muted">No scan records loaded.</div>
 </section>
 
 <section class="panel">
   <h2>Detailed Security Findings</h2>
-  <p class="muted">
-    Review observations reported by the passive website scanner.
-  </p>
+  <p class="muted">Review observations reported by the passive website scanner.</p>
 
   <div class="filters">
     <div>
@@ -230,7 +213,6 @@ a{color:#79aaff;overflow-wrap:anywhere}
         <option value="info">Info</option>
       </select>
     </div>
-
     <div>
       <label for="siteFilter">Filter by website</label>
       <select id="siteFilter">
@@ -239,9 +221,7 @@ a{color:#79aaff;overflow-wrap:anywhere}
     </div>
   </div>
 
-  <div id="findings" class="muted">
-    Login to load detailed findings.
-  </div>
+  <div id="findings" class="muted">Login to load detailed findings.</div>
 
   <div class="note">
     These are passive scan observations, not proof of exploitable
@@ -253,12 +233,9 @@ a{color:#79aaff;overflow-wrap:anywhere}
 <section class="panel">
   <h2>Scanner Status</h2>
   <p class="muted">
-    Daily GitHub Actions workflow runs the scanner and uploads
-    results to Cloudflare.
+    Daily GitHub Actions workflow runs the scanner and uploads results to Cloudflare.
   </p>
-  <p class="status" id="workflowStatus">
-    Waiting for scan records.
-  </p>
+  <p class="status" id="workflowStatus">Waiting for scan records.</p>
 </section>
 
 </main>
@@ -272,6 +249,7 @@ const $ = id => document.getElementById(id);
 let token = "";
 let allFindings = [];
 let allSites = [];
+let bloggerConnections = {};
 
 function escapeHTML(value) {
   return String(value ?? "—").replace(/[&<>"']/g, ch => ({
@@ -286,9 +264,7 @@ function escapeHTML(value) {
 function safeURL(value) {
   try {
     const u = new URL(String(value));
-    if (u.protocol === "https:" || u.protocol === "http:") {
-      return u.href;
-    }
+    if (u.protocol === "https:" || u.protocol === "http:") return u.href;
   } catch {}
   return "";
 }
@@ -308,8 +284,7 @@ function number(value) {
 
 function riskClass(value) {
   const risk = String(value || "info").toLowerCase();
-  return ["high","medium","low","info"].includes(risk)
-    ? risk : "info";
+  return ["high","medium","low","info"].includes(risk) ? risk : "info";
 }
 
 function riskBadge(value) {
@@ -317,39 +292,12 @@ function riskBadge(value) {
   return `<span class="badge ${risk}">${escapeHTML(risk.toUpperCase())}</span>`;
 }
 
-function showTable(items, columns) {
-  if (!Array.isArray(items) || !items.length) {
-    return '<p class="empty">No records found.</p>';
-  }
-
-  return `
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>${columns.map(c =>
-            `<th>${escapeHTML(c[1])}</th>`
-          ).join("")}</tr>
-        </thead>
-        <tbody>
-          ${items.map(item =>
-            "<tr>" + columns.map(c =>
-              `<td>${escapeHTML(item[c[0]])}</td>`
-            ).join("") + "</tr>"
-          ).join("")}
-        </tbody>
-      </table>
-    </div>`;
-}
-
 async function checkHealth() {
   try {
     const r = await fetch(API + "/api/health");
     const d = await r.json();
-
     $("apiStatus").textContent =
-      r.ok && d.status === "online"
-        ? "● API Online"
-        : "● API Error";
+      r.ok && d.status === "online" ? "● API Online" : "● API Error";
   } catch {
     $("apiStatus").textContent = "● API Offline";
   }
@@ -357,20 +305,14 @@ async function checkHealth() {
 
 function updateMetrics(data) {
   const totals = data.totals || {};
-  const scans = Array.isArray(data.recent_scans)
-    ? data.recent_scans : [];
+  const scans = Array.isArray(data.recent_scans) ? data.recent_scans : [];
 
-  $("siteCount").textContent =
-    Array.isArray(data.sites) ? data.sites.length : 0;
-
-  $("scanCount").textContent =
-    number(totals.total_scans ?? scans.length);
-
+  $("siteCount").textContent = Array.isArray(data.sites) ? data.sites.length : 0;
+  $("scanCount").textContent = number(totals.total_scans ?? scans.length);
   $("highCount").textContent = number(totals.high_count);
   $("mediumCount").textContent = number(totals.medium_count);
   $("lowCount").textContent = number(totals.low_count);
   $("infoCount").textContent = number(totals.info_count);
-
   $("dbStatus").textContent =
     data.database === "connected" ? "Connected" : "Unknown";
 
@@ -380,14 +322,56 @@ function updateMetrics(data) {
 }
 
 function renderSites(sites) {
-  $("sites").innerHTML = showTable(sites, [
-    ["id","ID"],
-    ["name","Website"],
-    ["url","URL"],
-    ["enabled","Enabled"]
-  ]);
+  if (!sites.length) {
+    $("sites").innerHTML = '<p class="empty">No websites registered.</p>';
+    return;
+  }
+
+  $("sites").innerHTML = `
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Website</th>
+            <th>URL</th>
+            <th>Enabled</th>
+            <th>Blogger Account</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${sites.map(site => {
+            const c = bloggerConnections[String(site.id)];
+            const connected = c && Number(c.verified) === 1;
+
+            return `
+              <tr>
+                <td>${escapeHTML(site.id)}</td>
+                <td>${escapeHTML(site.name)}</td>
+                <td>${escapeHTML(site.url)}</td>
+                <td>${escapeHTML(site.enabled)}</td>
+                <td>
+                  ${connected
+                    ? `<span class="status">● Connected</span>
+                       <span class="connection-email">${escapeHTML(c.email)}</span>`
+                    : '<span class="muted">Not connected</span>'}
+                </td>
+                <td>
+                  <button class="connect-blogger"
+                    data-site-id="${Number(site.id)}"
+                    onclick="connectBlogger(${Number(site.id)},this)">
+                    ${connected ? "Reconnect Gmail" : "Connect Blogger"}
+                  </button>
+                </td>
+              </tr>`;
+          }).join("")}
+        </tbody>
+      </table>
+    </div>`;
 
   const select = $("siteFilter");
+  const previous = select.value;
   select.innerHTML = '<option value="all">All websites</option>';
 
   sites.forEach(site => {
@@ -396,34 +380,50 @@ function renderSites(sites) {
     option.textContent = site.name || site.url || "Website";
     select.appendChild(option);
   });
+
+  if ([...select.options].some(o => o.value === previous)) {
+    select.value = previous;
+  }
 }
 
 function renderScans(scans) {
-  $("scans").innerHTML = showTable(scans, [
-    ["site_name","Website"],
-    ["scanned_at","Date"],
-    ["status","Status"],
-    ["alert_count","Alerts"],
-    ["high_count","High"],
-    ["medium_count","Medium"],
-    ["low_count","Low"],
-    ["info_count","Info"]
-  ]);
+  if (!scans.length) {
+    $("scans").innerHTML = '<p class="empty">No scan records found.</p>';
+    return;
+  }
+
+  $("scans").innerHTML = `
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th>Website</th><th>Date</th><th>Status</th>
+          <th>Alerts</th><th>High</th><th>Medium</th><th>Low</th><th>Info</th>
+        </tr></thead>
+        <tbody>
+          ${scans.map(s => `
+            <tr>
+              <td>${escapeHTML(s.site_name)}</td>
+              <td>${formatDate(s.scanned_at)}</td>
+              <td>${escapeHTML(s.status)}</td>
+              <td>${number(s.alert_count)}</td>
+              <td>${number(s.high_count)}</td>
+              <td>${number(s.medium_count)}</td>
+              <td>${number(s.low_count)}</td>
+              <td>${number(s.info_count)}</td>
+            </tr>`).join("")}
+        </tbody>
+      </table>
+    </div>`;
 }
 
 function renderFindings() {
   const risk = $("riskFilter").value;
   const site = $("siteFilter").value;
 
-  const filtered = allFindings.filter(item => {
-    const matchesRisk =
-      risk === "all" || riskClass(item.risk) === risk;
-
-    const matchesSite =
-      site === "all" || String(item.site_id) === site;
-
-    return matchesRisk && matchesSite;
-  });
+  const filtered = allFindings.filter(item =>
+    (risk === "all" || riskClass(item.risk) === risk) &&
+    (site === "all" || String(item.site_id) === site)
+  );
 
   if (!filtered.length) {
     $("findings").innerHTML =
@@ -434,66 +434,69 @@ function renderFindings() {
   $("findings").innerHTML = `
     <div class="table-wrap">
       <table>
-        <thead>
-          <tr>
-            <th>Risk</th>
-            <th>Finding</th>
-            <th>Website</th>
-            <th>Description</th>
-            <th>Affected URL</th>
-            <th>Scan Date</th>
-          </tr>
-        </thead>
+        <thead><tr>
+          <th>Risk</th><th>Finding</th><th>Website</th>
+          <th>Description</th><th>Affected URL</th><th>Scan Date</th>
+        </tr></thead>
         <tbody>
           ${filtered.map(item => {
             const url = safeURL(item.url);
             const link = url
-              ? `<a href="${escapeHTML(url)}"
-                   target="_blank"
+              ? `<a href="${escapeHTML(url)}" target="_blank"
                    rel="noopener noreferrer">Open URL</a>`
               : "—";
 
-            return `
-              <tr>
-                <td>${riskBadge(item.risk)}</td>
-                <td>${escapeHTML(item.title)}</td>
-                <td>${escapeHTML(item.site_name)}</td>
-                <td>${escapeHTML(item.description)}</td>
-                <td>${link}</td>
-                <td>${formatDate(item.scanned_at)}</td>
-              </tr>`;
+            return `<tr>
+              <td>${riskBadge(item.risk)}</td>
+              <td>${escapeHTML(item.title)}</td>
+              <td>${escapeHTML(item.site_name)}</td>
+              <td>${escapeHTML(item.description)}</td>
+              <td>${link}</td>
+              <td>${formatDate(item.scanned_at)}</td>
+            </tr>`;
           }).join("")}
         </tbody>
       </table>
     </div>
-    <p class="muted">${filtered.length} finding(s) displayed.</p>
-  `;
+    <p class="muted">${filtered.length} finding(s) displayed.</p>`;
 }
 
 async function loadDashboard() {
   if (!token) throw new Error("Please login first.");
 
-  const r = await fetch(API + "/api/summary", {
+  const response = await fetch(API + "/api/summary", {
     headers: { Authorization: "Bearer " + token }
   });
 
-  const d = await r.json();
+  const data = await response.json();
 
-  if (!r.ok) {
-    throw new Error(d.error || "Could not load dashboard.");
+  if (!response.ok || data.status !== "success") {
+    throw new Error(data.error || "Could not load dashboard.");
   }
 
-  if (d.status !== "success") {
-    throw new Error("Unexpected dashboard response.");
+  allSites = Array.isArray(data.sites) ? data.sites : [];
+  allFindings = Array.isArray(data.recent_findings)
+    ? data.recent_findings : [];
+
+  const connectionResponse = await fetch(
+    API + "/api/blogger/connections",
+    { headers: { Authorization: "Bearer " + token } }
+  );
+
+  const connectionData = await connectionResponse.json();
+
+  if (!connectionResponse.ok) {
+    throw new Error(connectionData.error || "Could not load Blogger connections.");
   }
 
-  allSites = Array.isArray(d.sites) ? d.sites : [];
-  allFindings = Array.isArray(d.recent_findings)
-    ? d.recent_findings : [];
+  bloggerConnections = {};
+  (connectionData.connections || []).forEach(c => {
+    bloggerConnections[String(c.site_id)] = c;
+  });
 
-  updateMetrics(d);
+  updateMetrics(data);
   renderSites(allSites);
-  renderScans(Array.isArray(d.recent_scans) ? d.recent_scans : []);
+  renderScans(Array.isArray(data.recent_scans) ? data.recent_scans : []);
   renderFindings();
 }
 
@@ -508,12 +511,10 @@ async function connect() {
   $("error").textContent = "";
   $("loginStatus").textContent = "Connecting...";
   $("login").disabled = true;
-
   token = enteredToken;
 
   try {
     await loadDashboard();
-
     $("loginStatus").textContent = "Connected successfully";
     $("token").value = "";
   } catch (e) {
@@ -525,7 +526,6 @@ async function connect() {
   }
 }
 
-// ADD WEBSITE
 async function addWebsite(event) {
   event.preventDefault();
 
@@ -539,12 +539,6 @@ async function addWebsite(event) {
   const rawURL = $("newSiteURL").value.trim();
   const button = $("addWebsiteButton");
 
-  if (!name || !rawURL) {
-    $("addStatus").textContent = "Enter website name and URL.";
-    $("addStatus").className = "error-text";
-    return;
-  }
-
   let parsedURL;
 
   try {
@@ -555,53 +549,37 @@ async function addWebsite(event) {
     return;
   }
 
-  if (
-    parsedURL.protocol !== "https:" ||
-    parsedURL.pathname !== "/" ||
-    parsedURL.search ||
-    parsedURL.hash ||
-    parsedURL.username ||
-    parsedURL.password
-  ) {
+  if (!name || parsedURL.protocol !== "https:" ||
+      parsedURL.pathname !== "/" || parsedURL.search ||
+      parsedURL.hash || parsedURL.username || parsedURL.password) {
     $("addStatus").textContent =
-      "Enter an HTTPS homepage URL only, without a page path.";
+      "Enter a name and a valid HTTPS homepage URL only.";
     $("addStatus").className = "error-text";
     return;
   }
 
   button.disabled = true;
   button.textContent = "Adding website...";
-  $("addStatus").textContent = "Sending registration request...";
-  $("addStatus").className = "muted";
 
   try {
     const r = await fetch(API + "/api/sites", {
       method: "POST",
       headers: {
-        "Authorization": "Bearer " + token,
+        Authorization: "Bearer " + token,
         "Content-Type": "application/json"
       },
-      body: JSON.stringify({
-        name: name,
-        url: parsedURL.origin + "/"
-      })
+      body: JSON.stringify({ name, url: parsedURL.origin + "/" })
     });
 
     const d = await r.json();
-
-    if (!r.ok) {
-      throw new Error(d.error || "Website registration failed.");
-    }
+    if (!r.ok) throw new Error(d.error || "Website registration failed.");
 
     $("addStatus").textContent =
       "✓ " + d.message + " Website ID: " + d.website.id;
     $("addStatus").className = "success";
-
     $("addWebsiteForm").reset();
 
-    // Refresh websites and dashboard metrics.
     await loadDashboard();
-
   } catch (e) {
     $("addStatus").textContent = e.message;
     $("addStatus").className = "error-text";
@@ -611,10 +589,68 @@ async function addWebsite(event) {
   }
 }
 
+async function connectBlogger(siteId, button) {
+  if (!token) {
+    alert("Please login first.");
+    return;
+  }
+
+  const popup = window.open("about:blank", "_blank");
+
+  if (!popup) {
+    alert("Please allow popups for this dashboard.");
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = "Connecting...";
+
+  try {
+    const response = await fetch(API + "/api/blogger/connect", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + token,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ site_id: siteId })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok || !data.auth_url) {
+      throw new Error(data.error || "Could not start Google connection.");
+    }
+
+    popup.location.href = data.auth_url;
+    button.textContent = "Waiting for Google...";
+  } catch (error) {
+    popup.close();
+    alert(error.message);
+    button.disabled = false;
+    button.textContent = "Connect Blogger";
+  }
+}
+
+window.addEventListener("message", async event => {
+  if (event.origin !== "https://solangikhalil92-star.github.io") return;
+
+  if (event.data?.type === "blogger-oauth-complete") {
+    if (!token) return;
+
+    try {
+      await loadDashboard();
+      alert("Connection process completed. Please check the Gmail connection status.");
+    } catch (error) {
+      alert(error.message);
+    }
+  }
+});
+
 function logout() {
   token = "";
   allSites = [];
   allFindings = [];
+  bloggerConnections = {};
 
   $("token").value = "";
   $("loginStatus").textContent = "Logged out";
@@ -635,16 +671,13 @@ function logout() {
 
   $("addStatus").textContent = "Login to register a new website.";
   $("addStatus").className = "muted";
-
   $("addWebsiteForm").reset();
   $("error").textContent = "";
 }
 
 $("login").addEventListener("click", connect);
 $("logout").addEventListener("click", logout);
-
 $("addWebsiteForm").addEventListener("submit", addWebsite);
-
 $("riskFilter").addEventListener("change", renderFindings);
 $("siteFilter").addEventListener("change", renderFindings);
 
