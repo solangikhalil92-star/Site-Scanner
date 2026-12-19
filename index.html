@@ -2,546 +2,1250 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>
-window.WORKER_API_URL = "https://site-scanner.solangikhalil92.workers.dev";
-</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0b1120">
 <title>Blogger Security Manager</title>
+
 <style>
-:root{--bg:#0b1120;--panel:#151f32;--line:#29364d;--text:#edf3ff;--muted:#9aabc4;--blue:#548cff;--green:#25c58b;--red:#f16b75}
+:root {
+  --bg:#0b1120;
+  --panel:#131e31;
+  --panel2:#18263d;
+  --border:#293952;
+  --text:#edf3ff;
+  --muted:#9babc3;
+  --blue:#4285f4;
+  --green:#20c997;
+  --red:#f16b75;
+  --orange:#f6ad55;
+  --purple:#a78bfa;
+  --radius:14px;
+}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:15px Arial,sans-serif}
-header{padding:22px 5%;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px}
-h1{font-size:22px;margin:0}h2{font-size:19px;margin:0 0 16px}h3{font-size:16px}
-main{max-width:1250px;margin:35px auto;padding:0 18px}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:22px;margin-bottom:20px;min-width:0}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:15px}
-.metric{font-size:27px;font-weight:bold;margin-top:12px}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:Inter,Arial,sans-serif;
+  line-height:1.55;
+}
+button,input,select,textarea{font:inherit}
+button{
+  cursor:pointer;
+  border:0;
+  border-radius:9px;
+  padding:10px 15px;
+  color:white;
+  background:var(--blue);
+  font-weight:600;
+}
+button:disabled{opacity:.55;cursor:not-allowed}
+button.secondary{background:#263750}
+button.success{background:#12865f}
+button.danger{background:#a83c4b}
+button.purple{background:#6846b7}
+button.orange{background:#a96825}
+input,select,textarea{
+  width:100%;
+  color:var(--text);
+  background:#0c1729;
+  border:1px solid var(--border);
+  border-radius:9px;
+  padding:11px 12px;
+  outline:none;
+}
+input:focus,select:focus,textarea:focus{
+  border-color:var(--blue);
+}
+textarea{
+  min-height:190px;
+  resize:vertical;
+  font-family:Consolas,monospace;
+  font-size:13px;
+  line-height:1.55;
+}
+a{color:#78aaff}
+.container{max-width:1450px;margin:auto;padding:22px}
+header{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:15px;
+  flex-wrap:wrap;
+  padding:18px 0 25px;
+}
+.brand{display:flex;align-items:center;gap:13px}
+.logo{
+  width:48px;height:48px;border-radius:13px;
+  display:grid;place-items:center;
+  background:linear-gradient(135deg,#2563eb,#7c3aed);
+  font-size:23px;font-weight:bold;
+}
+h1{font-size:23px;margin:0}
+h2{font-size:19px;margin:0 0 15px}
+h3{font-size:15px;margin:0 0 12px}
+.subtitle{color:var(--muted);font-size:13px}
+.panel{
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:19px;
+  margin-bottom:18px;
+  min-width:0;
+}
+.grid{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:14px;
+  margin-bottom:18px;
+}
+.metric{
+  background:var(--panel);
+  border:1px solid var(--border);
+  padding:17px;
+  border-radius:12px;
+}
+.metric strong{font-size:27px;display:block}
+.metric span{font-size:12px;color:var(--muted)}
+.layout{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:18px;
+}
+.row{
+  display:flex;align-items:center;
+  gap:10px;flex-wrap:wrap;
+}
+.between{justify-content:space-between}
+.formgrid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:12px;
+}
+.field{margin-bottom:12px}
+.field label{
+  display:block;
+  font-size:12px;
+  color:var(--muted);
+  margin-bottom:6px;
+}
+.site-card,.job-card,.finding{
+  border:1px solid var(--border);
+  background:var(--panel2);
+  border-radius:11px;
+  padding:14px;
+  margin-bottom:10px;
+}
+.site-card strong{display:block}
+.site-card a{font-size:12px;word-break:break-all}
+.pill{
+  display:inline-block;
+  padding:3px 8px;
+  border-radius:20px;
+  font-size:11px;
+  background:#243650;
+  color:#dce9ff;
+}
+.high{color:#ff8d97}
+.medium{color:#ffc078}
+.low{color:#76d8b1}
+.info{color:#91baff}
 .muted{color:var(--muted)}
-label{display:block;color:var(--muted);font-size:13px;margin-top:10px}
-input,select,textarea{width:100%;padding:13px;background:#0b1425;border:1px solid var(--line);border-radius:7px;color:white;margin:8px 0;font:inherit}
-textarea{min-height:220px;resize:vertical;line-height:1.5;font-family:Consolas,monospace;font-size:13px}
-button{padding:12px 18px;background:var(--blue);color:white;border:0;border-radius:7px;cursor:pointer;font-weight:bold}
-button.secondary{background:#29364d}
-button.connect-blogger{background:#16866a;margin:4px 0}
-button:disabled{opacity:.5;cursor:not-allowed}
-.status{color:var(--green)}#error{color:#ff9299;white-space:pre-wrap}
-#addStatus{white-space:pre-wrap;margin-top:12px}
-.success{color:var(--green)}.error-text{color:#ff9299}
-.table-wrap{width:100%;overflow-x:auto}
-table{width:100%;border-collapse:collapse;min-width:650px}
-td,th{text-align:left;padding:12px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
-th{color:#b9c9e2;font-size:13px}td{font-size:14px}
-a{color:#79aaff;overflow-wrap:anywhere}
-.badge{display:inline-block;padding:5px 9px;border-radius:20px;font-size:12px;font-weight:bold;background:#29364d;color:#dce8ff}
-.badge.high{background:#652c39;color:#ffb2b8}.badge.medium{background:#68451f;color:#ffd28a}.badge.low{background:#234c42;color:#8ce5c4}.badge.info{background:#293d65;color:#b6ceff}
-.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:15px}
-.note{padding:12px 14px;border:1px solid var(--line);border-radius:8px;color:var(--muted);line-height:1.6;margin-top:12px}
-.empty{color:var(--muted);padding:12px 0}
-.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.connection-email{display:block;color:var(--green);font-size:12px;margin-top:6px;overflow-wrap:anywhere}
-.site-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:15px}
-.site-card{background:#0b1425;border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0}
-.site-card h3{font-size:16px;margin:0 0 10px;overflow-wrap:anywhere}
-.site-url{color:var(--muted);font-size:13px;overflow-wrap:anywhere;line-height:1.5}
-.site-card-footer{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
-.connection-status{margin-top:9px}
-.action-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
-.action-row button{margin:0}
-.job-item{border:1px solid var(--line);border-radius:8px;padding:12px;margin:9px 0;background:#0b1425}
-.job-item button{margin-top:8px}
-.status-line{margin-top:12px;white-space:pre-wrap;line-height:1.5}
 .small{font-size:12px}
-.report-output{white-space:pre-wrap;overflow-wrap:anywhere;background:#08101e;border:1px solid var(--line);border-radius:8px;padding:14px;color:#d9e6ff;line-height:1.6;min-height:150px}
-.progress-track{height:9px;background:#29364d;border-radius:10px;overflow:hidden;margin-top:12px}
-.progress-bar{height:100%;width:0;background:var(--green);transition:width .2s}
-@media(max-width:600px){header{padding:18px;align-items:flex-start;flex-direction:column}h1{font-size:18px}main{margin:20px auto}.panel{padding:16px}.form-grid{grid-template-columns:1fr}.site-cards{grid-template-columns:1fr}.action-row button{width:100%}}
+.status{
+  padding:10px 12px;
+  border-radius:9px;
+  background:#102a2a;
+  border:1px solid #24554c;
+  color:#8de5c6;
+  font-size:13px;
+  margin:10px 0;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+}
+.status.error{
+  background:#301a24;
+  border-color:#703341;
+  color:#ffb3ba;
+}
+.status.warning{
+  background:#302819;
+  border-color:#73552b;
+  color:#ffd28c;
+}
+.hidden{display:none!important}
+table{
+  width:100%;
+  border-collapse:collapse;
+  font-size:12px;
+}
+th,td{
+  padding:10px;
+  text-align:left;
+  border-bottom:1px solid var(--border);
+  vertical-align:top;
+}
+th{color:var(--muted)}
+.tablewrap{overflow-x:auto}
+.section-title{margin-bottom:14px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.actions button{font-size:12px;padding:9px 12px}
+.codearea{min-height:300px;tab-size:2}
+.progress{
+  height:8px;
+  background:#263750;
+  border-radius:10px;
+  overflow:hidden;
+  margin:12px 0;
+}
+.progress div{
+  width:0;height:100%;
+  background:linear-gradient(90deg,#4285f4,#20c997);
+  transition:width .2s;
+}
+.tabs{
+  display:flex;gap:8px;flex-wrap:wrap;
+  margin-bottom:14px;
+}
+.tab{
+  background:#263750;
+  color:#dce9ff;
+}
+.tab.active{background:#326fd0}
+footer{
+  color:var(--muted);
+  text-align:center;
+  font-size:12px;
+  padding:20px;
+}
+#loginScreen{
+  max-width:460px;
+  margin:10vh auto;
+  padding:25px;
+}
+#toast{
+  position:fixed;
+  right:20px;bottom:20px;
+  background:#1b304a;
+  border:1px solid #49617d;
+  border-radius:10px;
+  padding:13px 18px;
+  max-width:90%;
+  display:none;
+  z-index:20;
+}
+@media(max-width:900px){
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .layout{grid-template-columns:1fr}
+}
+@media(max-width:560px){
+  .container{padding:13px}
+  .grid{grid-template-columns:1fr 1fr;gap:8px}
+  .metric{padding:12px}
+  .metric strong{font-size:22px}
+  .panel{padding:14px}
+  .formgrid{grid-template-columns:1fr}
+  h1{font-size:19px}
+  button{padding:9px 11px}
+}
 </style>
 </head>
+
 <body>
+
+<div id="loginScreen" class="panel">
+  <div class="brand">
+    <div class="logo">BS</div>
+    <div>
+      <h1>Blogger Security Manager</h1>
+      <div class="subtitle">Secure website monitoring dashboard</div>
+    </div>
+  </div>
+
+  <hr style="border-color:var(--border);margin:22px 0">
+
+  <div class="field">
+    <label>Dashboard Access Token</label>
+    <input id="loginToken" type="password" placeholder="Enter DASHBOARD_TOKEN">
+  </div>
+
+  <button id="loginButton" style="width:100%">Secure Login</button>
+  <div id="loginMessage" class="status hidden"></div>
+  <p class="small muted">Your access token is stored in this browser only.</p>
+</div>
+
+<div id="app" class="hidden">
+<div class="container">
+
 <header>
-<h1>🛡 Blogger Security Manager</h1>
-<span class="status" id="apiStatus">Checking API...</span>
+  <div class="brand">
+    <div class="logo">BS</div>
+    <div>
+      <h1>Blogger Security Manager</h1>
+      <div class="subtitle">Website security · SEO · AI repair dashboard</div>
+    </div>
+  </div>
+
+  <div class="row">
+    <span id="apiStatus" class="pill">Checking API...</span>
+    <button class="secondary" id="refreshButton">Refresh</button>
+    <button class="danger" id="logoutButton">Logout</button>
+  </div>
 </header>
-<main>
 
-<section class="panel">
-<h2>Secure Dashboard Login</h2>
-<p class="muted">Enter your private dashboard token.</p>
-<input id="token" type="password" placeholder="DASHBOARD_TOKEN" autocomplete="off">
-<button id="login" type="button">Connect Dashboard</button>
-<button class="secondary" id="logout" type="button">Logout</button>
-<p id="loginStatus" class="muted">Not connected</p>
-<p id="error"></p>
-</section>
+<div id="globalMessage" class="status hidden"></div>
 
-<section class="grid">
-<div class="panel"><span class="muted">Monitored Websites</span><div class="metric" id="siteCount">—</div></div>
-<div class="panel"><span class="muted">Total Scans</span><div class="metric" id="scanCount">—</div></div>
-<div class="panel"><span class="muted">High Risk Findings</span><div class="metric" id="highCount">—</div></div>
-<div class="panel"><span class="muted">Medium Risk Findings</span><div class="metric" id="mediumCount">—</div></div>
-<div class="panel"><span class="muted">Low Risk Findings</span><div class="metric" id="lowCount">—</div></div>
-<div class="panel"><span class="muted">Informational Findings</span><div class="metric" id="infoCount">—</div></div>
-<div class="panel"><span class="muted">Database</span><div class="metric" id="dbStatus">—</div></div>
-</section>
-
-<section class="panel">
-<h2>➕ Add New Website</h2>
-<p class="muted">Register a Blogger website for automatic security monitoring.</p>
-<form id="addWebsiteForm">
-<div class="form-grid">
-<div><label for="newSiteName">Website Name</label><input id="newSiteName" type="text" maxlength="100" placeholder="My Blogger Website" required></div>
-<div><label for="newSiteURL">Website URL</label><input id="newSiteURL" type="url" placeholder="https://example.blogspot.com/" required></div>
+<div class="grid">
+  <div class="metric">
+    <strong id="totalSites">0</strong>
+    <span>Registered Websites</span>
+  </div>
+  <div class="metric">
+    <strong id="totalScans">0</strong>
+    <span>Total Scans</span>
+  </div>
+  <div class="metric">
+    <strong id="highCount">0</strong>
+    <span>High Risk Findings</span>
+  </div>
+  <div class="metric">
+    <strong id="mediumCount">0</strong>
+    <span>Medium Risk Findings</span>
+  </div>
 </div>
-<button id="addWebsiteButton" type="submit">Add Website</button>
-<p id="addStatus" class="muted">Login to register a new website.</p>
-</form>
-<div class="note">Enter the website's HTTPS homepage URL only. Duplicate URLs cannot be registered.</div>
+
+<div class="layout">
+
+<section class="panel">
+  <div class="section-title">
+    <h2>Registered Websites</h2>
+    <div class="subtitle">Your existing Blogger website list</div>
+  </div>
+
+  <div id="sites" class="muted small">Loading websites...</div>
 </section>
 
 <section class="panel">
-<h2>🌐 Monitored Websites & Blogger Connections</h2>
-<p class="muted">Connect each Blogger website to its corresponding Google account.</p>
-<div id="connectionApiStatus" class="note">Blogger connection status will appear here.</div>
-<div id="sites" class="muted">Login to load website records.</div>
+  <h2>Add Website</h2>
+  <form id="addWebsiteForm">
+    <div class="field">
+      <label>Website Name</label>
+      <input id="websiteName" required maxlength="100" placeholder="My Blogger Website">
+    </div>
+    <div class="field">
+      <label>Website Root URL</label>
+      <input id="websiteURL" required type="url" placeholder="https://example.blogspot.com/">
+    </div>
+    <button type="submit">Add Website</button>
+  </form>
+  <div id="addMessage" class="small muted"></div>
 </section>
 
-<section class="panel" id="autofixPanel">
-<h2>🤖 AI Blogger Auto-Fix Manager</h2>
-<p class="muted">Audit Blogger Classic Theme XML/HTML or single-page website source code.</p>
-<div class="note">
-<strong>Important:</strong> Your original source is backed up before processing. AI generates an audit report, not a replacement theme. No Blogger content is automatically published or changed. Keep your own theme backup too.
 </div>
 
-<label for="autofixSite">Select registered website</label>
-<select id="autofixSite"><option value="">Login to load websites</option></select>
-
-<label for="autofixType">Website code type</label>
-<select id="autofixType">
-<option value="theme">Blogger Classic Theme (XML / HTML)</option>
-<option value="homepage">Single Homepage (HTML)</option>
-</select>
-
-<label for="autofixItemId">Content ID (optional)</label>
-<input id="autofixItemId" type="text" maxlength="150" placeholder="theme-main">
-
-<label for="autofixContent">Paste complete original code</label>
-<textarea id="autofixContent" placeholder="Paste your original Blogger Theme XML or Homepage HTML here..." spellcheck="false"></textarea>
-<p class="muted small" id="autofixSize">0 characters. Maximum supported source length: 500,000 characters, subject to Worker request and database limits.</p>
-
-<div class="action-row">
-<button id="runAutofix" type="button">Start AI Audit</button>
-<button id="clearAutofix" type="button" class="secondary">Clear Code</button>
-<button id="refreshJobs" type="button" class="secondary">Refresh Previous Jobs</button>
-</div>
-<div class="progress-track"><div class="progress-bar" id="auditProgress"></div></div>
-<p id="autofixStatus" class="status-line muted">Login to use AI Auto-Fix.</p>
-
-<div id="autofixResult" hidden>
-<h3>AI Audit Report</h3>
-<p id="autofixJobInfo" class="muted"></p>
-<div id="auditReport" class="report-output"></div>
-<div class="action-row">
-<button id="downloadReport" type="button">Download Audit Report</button>
-<button id="copyReport" type="button" class="secondary">Copy Report</button>
-</div>
-</div>
-
-<h3 style="margin-top:25px">Previous Auto-Fix Jobs</h3>
-<div id="autofixJobs" class="muted">Login to load previous jobs.</div>
+<section class="panel">
+  <h2>Blogger / Google Account Connections</h2>
+  <p class="subtitle">Connect the Google account that owns each Blogger website.</p>
+  <div id="connectionApiStatus" class="small muted">Loading connections...</div>
+  <div id="connections"></div>
 </section>
 
 <section class="panel">
-<h2>Recent Scan History</h2>
-<div id="scans" class="muted">No scan records loaded.</div>
+  <h2>AI Auto-Fix & Source Code Repair</h2>
+  <p class="subtitle">
+    Audit your Blogger Classic Theme XML or homepage HTML, generate corrected code,
+    review it and download it. Nothing is published automatically.
+  </p>
+
+  <div class="formgrid">
+    <div class="field">
+      <label>Select Website</label>
+      <select id="autofixSite">
+        <option value="">Select website</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Source Type</label>
+      <select id="itemType">
+        <option value="theme">Blogger Classic Theme XML</option>
+        <option value="homepage">Homepage HTML</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="field">
+    <label>Source ID (optional)</label>
+    <input id="itemId" placeholder="Theme or homepage identifier">
+  </div>
+
+  <div class="field">
+    <label>Paste Original Website Source Code</label>
+    <textarea id="sourceCode" class="codearea" spellcheck="false"
+      placeholder="Paste your complete Blogger XML theme or HTML source code here..."></textarea>
+    <div class="row between small muted">
+      <span id="sourceCount">0 characters</span>
+      <button type="button" class="secondary" id="clearSource">Clear Source</button>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button id="startAudit" type="button">Start AI Audit & Repair</button>
+    <button id="refreshJobs" type="button" class="secondary">Refresh Job History</button>
+  </div>
+
+  <div id="autofixMessage" class="status hidden"></div>
+
+  <div id="progressArea" class="hidden">
+    <div class="row between small">
+      <span id="progressLabel">Preparing...</span>
+      <span id="progressPercent">0%</span>
+    </div>
+    <div class="progress"><div id="progressBar"></div></div>
+  </div>
 </section>
 
 <section class="panel">
-<h2>Detailed Security Findings</h2>
-<p class="muted">Review observations reported by the passive website scanner.</p>
-<div class="filters">
-<div><label for="riskFilter">Filter by risk</label><select id="riskFilter"><option value="all">All risk levels</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option><option value="info">Info</option></select></div>
-<div><label for="siteFilter">Filter by website</label><select id="siteFilter"><option value="all">All websites</option></select></div>
+  <h2>AI Audit Report</h2>
+  <p class="subtitle">Findings and repair explanations generated by AI.</p>
+  <textarea id="auditReport" readonly placeholder="Audit report will appear here..."></textarea>
+  <div class="actions" style="margin-top:10px">
+    <button type="button" class="secondary" id="copyReport">Copy Audit Report</button>
+    <button type="button" class="secondary" id="downloadReport">Download Audit Report</button>
+  </div>
+</section>
+
+<section class="panel">
+  <h2>Corrected Source Code Preview</h2>
+  <div id="repairStatus" class="status warning">
+    Corrected source will appear here after successful AI processing.
+  </div>
+
+  <div class="tabs">
+    <button type="button" class="tab active" id="showCorrected">Corrected Source</button>
+    <button type="button" class="tab" id="showOriginal">Original Backup</button>
+  </div>
+
+  <textarea id="correctedCode" class="codearea" spellcheck="false"
+    placeholder="Corrected source code will appear here..."></textarea>
+
+  <div class="actions" style="margin-top:12px">
+    <button type="button" id="copyCorrected">Copy Corrected Code</button>
+    <button type="button" id="downloadCorrected" class="success">Download Corrected Code</button>
+    <button type="button" id="copyOriginal" class="secondary">Copy Original Backup</button>
+    <button type="button" id="downloadOriginal" class="secondary">Download Original Backup</button>
+  </div>
+
+  <p class="small muted">
+    Review the generated code before using it. AI-generated changes are not guaranteed
+    to be error-free. Always retain your own backup and test the code before publishing.
+  </p>
+</section>
+
+<section class="panel">
+  <div class="row between">
+    <div>
+      <h2>Previous Auto-Fix Jobs</h2>
+      <div class="subtitle">Review previous audit reports and source backups.</div>
+    </div>
+    <button type="button" class="secondary" id="loadJobs">Refresh</button>
+  </div>
+  <div id="jobs" class="muted small">No jobs loaded.</div>
+</section>
+
+<section class="panel">
+  <div class="row between">
+    <div>
+      <h2>Scan History</h2>
+      <div class="subtitle">Recent website security scans</div>
+    </div>
+  </div>
+  <div class="tablewrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Website</th>
+          <th>Date</th>
+          <th>Status</th>
+          <th>Alerts</th>
+          <th>High</th>
+          <th>Medium</th>
+        </tr>
+      </thead>
+      <tbody id="scans">
+        <tr><td colspan="6">Loading...</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="panel">
+  <h2>Security Findings</h2>
+  <div class="formgrid">
+    <div class="field">
+      <label>Filter by Risk</label>
+      <select id="riskFilter">
+        <option value="">All Risks</option>
+        <option value="high">High</option>
+        <option value="medium">Medium</option>
+        <option value="low">Low</option>
+        <option value="info">Info</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Filter by Website</label>
+      <select id="siteFilter">
+        <option value="">All Websites</option>
+      </select>
+    </div>
+  </div>
+  <div id="findings"></div>
+</section>
+
+<footer>
+  Blogger Security Manager · Private dashboard · Manual publishing only
+</footer>
+
 </div>
-<div id="findings" class="muted">Login to load detailed findings.</div>
-<div class="note">These are passive scan observations, not proof of exploitable vulnerabilities.</div>
-</section>
+</div>
 
-<section class="panel">
-<h2>Scanner Status</h2>
-<p class="muted">Daily GitHub Actions workflow runs the scanner and uploads results to Cloudflare.</p>
-<p class="status" id="workflowStatus">Waiting for scan records.</p>
-</section>
-</main>
+<div id="toast"></div>
 
 <script>
 "use strict";
 
-const API = window.WORKER_API_URL || "https://site-scanner.solangikhalil92.workers.dev";
+/* CONFIGURATION */
+
+const API = "https://site-scanner.solangikhalil92.workers.dev";
 const FRONTEND_ORIGIN = "https://solangikhalil92-star.github.io";
+const MAX_CODE = 500000;
+const CHUNK_SIZE = 8000;
+
 const $ = id => document.getElementById(id);
 
 let token = "";
-let allFindings = [];
 let allSites = [];
-let bloggerConnections = {};
-let lastReport = "";
-let lastAutofixJobId = null;
+let allFindings = [];
+let bloggerConnections = [];
+let currentOriginal = "";
+let currentCorrected = "";
+let currentJobId = null;
+let currentSourceView = "corrected";
+let busy = false;
+
+/* HELPERS */
+
+function toast(message) {
+  const el = $("toast");
+  el.textContent = message;
+  el.style.display = "block";
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => el.style.display = "none", 3500);
+}
+
+function setMessage(id, message, type = "success") {
+  const el = $(id);
+  el.textContent = message;
+  el.classList.remove("hidden", "error", "warning");
+  if (type === "error") el.classList.add("error");
+  if (type === "warning") el.classList.add("warning");
+}
+
+function clearMessage(id) {
+  $(id).classList.add("hidden");
+}
 
 function escapeHTML(value) {
- return String(value ?? "—").replace(/[&<>"']/g, ch => ({
- "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
- }[ch]));
+  return String(value ?? "").replace(/[&<>"']/g, c => ({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
+  }[c]));
 }
-function safeURL(value) {
- try {const u=new URL(String(value));if(u.protocol==="https:"||u.protocol==="http:")return u.href;}catch{}
- return "";
-}
+
 function formatDate(value) {
- if(!value)return "—";
- const d=new Date(value);
- return Number.isNaN(d.getTime())?escapeHTML(value):escapeHTML(d.toLocaleString());
-}
-function number(value){const n=Number(value);return Number.isFinite(n)?n:0;}
-function riskClass(value){const r=String(value||"info").toLowerCase();return ["high","medium","low","info"].includes(r)?r:"info";}
-function riskBadge(value){const r=riskClass(value);return `<span class="badge ${r}">${escapeHTML(r.toUpperCase())}</span>`;}
-
-async function apiFetch(path, options={}) {
- if(!token)throw new Error("Please login first.");
- const headers={...(options.headers||{}),Authorization:"Bearer "+token};
- const response=await fetch(API+path,{...options,headers});
- let data={};
- try{data=await response.json();}catch{throw new Error("Server returned an invalid response.");}
- if(!response.ok)throw new Error(data.error||data.message||"Request failed: "+response.status);
- return data;
+  if (!value) return "—";
+  const date = new Date(value);
+  return isNaN(date.getTime()) ? String(value) : date.toLocaleString();
 }
 
-async function checkHealth(){
- try{
-  const r=await fetch(API+"/api/health");
-  const d=await r.json();
-  $("apiStatus").textContent=r.ok&&d.status==="online"?"● API Online":"● API Error";
- }catch{$("apiStatus").textContent="● API Offline";}
+function setBusy(value) {
+  busy = value;
+  $("startAudit").disabled = value;
+  $("startAudit").textContent = value ? "AI Processing..." : "Start AI Audit & Repair";
 }
 
-function updateMetrics(data){
- const totals=data.totals||{};
- const scans=Array.isArray(data.recent_scans)?data.recent_scans:[];
- $("siteCount").textContent=Array.isArray(data.sites)?data.sites.length:0;
- $("scanCount").textContent=number(totals.total_scans??scans.length);
- $("highCount").textContent=number(totals.high_count);
- $("mediumCount").textContent=number(totals.medium_count);
- $("lowCount").textContent=number(totals.low_count);
- $("infoCount").textContent=number(totals.info_count);
- $("dbStatus").textContent=data.database==="connected"?"Connected":"Unknown";
- $("workflowStatus").textContent=scans.length?"Scan records available in database.":"No scan records found yet.";
-}
+async function api(path, options = {}) {
+  const headers = {
+    "Authorization": `Bearer ${token}`,
+    ...(options.body ? {"Content-Type":"application/json"} : {}),
+    ...(options.headers || {})
+  };
 
-function updateSiteFilter(sites){
- const select=$("siteFilter"),previous=select.value;
- select.innerHTML='<option value="all">All websites</option>';
- sites.forEach(site=>{
-  const o=document.createElement("option");
-  o.value=String(site.id);o.textContent=site.name||site.url||"Website";
-  select.appendChild(o);
- });
- if([...select.options].some(o=>o.value===previous))select.value=previous;
-}
-
-function updateAutofixSiteOptions(sites){
- const select=$("autofixSite"),previous=select.value;
- select.innerHTML='<option value="">Select a website</option>';
- sites.forEach(site=>{
-  const o=document.createElement("option");
-  o.value=String(site.id);o.textContent=site.name||site.url||"Website";
-  select.appendChild(o);
- });
- if([...select.options].some(o=>o.value===previous))select.value=previous;
-}
-
-function renderSites(sites){
- if(!sites.length){
-  $("sites").innerHTML='<p class="empty">No websites registered.</p>';
-  updateSiteFilter([]);updateAutofixSiteOptions([]);return;
- }
- $("sites").innerHTML='<div class="site-cards">'+sites.map(site=>{
-  const c=bloggerConnections[String(site.id)];
-  const connected=c&&Number(c.verified)===1;
-  return `<article class="site-card">
-   <h3>${escapeHTML(site.name)}</h3>
-   <div class="site-url">${escapeHTML(site.url)}</div>
-   <p class="muted">Website ID: ${escapeHTML(site.id)}</p>
-   <p>Scanner: <span class="${Number(site.enabled)===1?"status":"muted"}">${Number(site.enabled)===1?"Enabled":"Disabled"}</span></p>
-   <div class="site-card-footer"><strong>Google / Blogger Account</strong>
-   ${connected?`<div class="connection-status status">● Connected</div><span class="connection-email">${escapeHTML(c.email||"Google account connected")}</span>`:`<div class="connection-status muted">Not connected</div>`}
-   <button type="button" class="connect-blogger" style="width:100%;margin-top:12px" onclick="connectBlogger(${Number(site.id)},this)">${connected?"Reconnect Gmail":"Connect Gmail / Blogger"}</button>
-   </div></article>`;
- }).join("")+'</div>';
- updateSiteFilter(sites);updateAutofixSiteOptions(sites);
-}
-
-function renderScans(scans){
- if(!scans.length){$("scans").innerHTML='<p class="empty">No scan records found.</p>';return;}
- $("scans").innerHTML=`<div class="table-wrap"><table><thead><tr><th>Website</th><th>Date</th><th>Status</th><th>Alerts</th><th>High</th><th>Medium</th><th>Low</th><th>Info</th></tr></thead><tbody>
- ${scans.map(s=>`<tr><td>${escapeHTML(s.site_name)}</td><td>${formatDate(s.scanned_at)}</td><td>${escapeHTML(s.status)}</td><td>${number(s.alert_count)}</td><td>${number(s.high_count)}</td><td>${number(s.medium_count)}</td><td>${number(s.low_count)}</td><td>${number(s.info_count)}</td></tr>`).join("")}
- </tbody></table></div>`;
-}
-
-function renderFindings(){
- const risk=$("riskFilter").value,site=$("siteFilter").value;
- const filtered=allFindings.filter(x=>(risk==="all"||riskClass(x.risk)===risk)&&(site==="all"||String(x.site_id)===site));
- if(!filtered.length){$("findings").innerHTML='<p class="empty">No findings match these filters.</p>';return;}
- $("findings").innerHTML=`<div class="table-wrap"><table><thead><tr><th>Risk</th><th>Finding</th><th>Website</th><th>Description</th><th>Affected URL</th><th>Scan Date</th></tr></thead><tbody>
- ${filtered.map(x=>{
-  const url=safeURL(x.url);
-  const link=url?`<a href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer">Open URL</a>`:"—";
-  return `<tr><td>${riskBadge(x.risk)}</td><td>${escapeHTML(x.title)}</td><td>${escapeHTML(x.site_name)}</td><td>${escapeHTML(x.description)}</td><td>${link}</td><td>${formatDate(x.scanned_at)}</td></tr>`;
- }).join("")}</tbody></table></div><p class="muted">${filtered.length} finding(s) displayed.</p>`;
-}
-
-async function loadDashboard(){
- if(!token)throw new Error("Please login first.");
- $("sites").textContent="Loading registered websites...";
- const data=await apiFetch("/api/summary");
- if(data.status!=="success")throw new Error(data.error||"Could not load dashboard.");
- allSites=Array.isArray(data.sites)?data.sites:[];
- allFindings=Array.isArray(data.recent_findings)?data.recent_findings:[];
- updateMetrics(data);
- renderScans(Array.isArray(data.recent_scans)?data.recent_scans:[]);
- bloggerConnections={};
- try{
-  const cd=await apiFetch("/api/blogger/connections");
-  if(Array.isArray(cd.connections))cd.connections.forEach(c=>bloggerConnections[String(c.site_id)]=c);
-  $("connectionApiStatus").textContent="Blogger connection service checked.";
- }catch(e){
-  $("connectionApiStatus").textContent="Could not load Blogger connection status: "+e.message;
- }
- renderSites(allSites);renderFindings();await loadAutofixJobs();
-}
-
-async function connect(){
- const entered=$("token").value.trim();
- if(!entered){$("error").textContent="Enter your dashboard token.";return;}
- $("error").textContent="";$("loginStatus").textContent="Connecting...";$("login").disabled=true;
- token=entered;
- try{
-  await loadDashboard();
-  $("loginStatus").textContent="Connected successfully";
-  $("token").value="";
-  setAutofixStatus("Dashboard connected. Select a website to start an audit.");
- }catch(e){token="";$("loginStatus").textContent="Not connected";$("error").textContent=e.message;}
- finally{$("login").disabled=false;}
-}
-
-async function addWebsite(event){
- event.preventDefault();
- if(!token){$("addStatus").textContent="Please login first.";return;}
- const name=$("newSiteName").value.trim(),raw=$("newSiteURL").value.trim(),button=$("addWebsiteButton");
- let u;
- try{u=new URL(raw);}catch{$("addStatus").textContent="Please enter a valid website URL.";return;}
- if(!name||u.protocol!=="https:"||u.pathname!=="/"||u.search||u.hash||u.username||u.password){
-  $("addStatus").textContent="Enter a name and valid HTTPS homepage URL only.";return;
- }
- button.disabled=true;button.textContent="Adding website...";
- try{
-  const d=await apiFetch("/api/sites",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name,url:u.origin+"/"})});
-  $("addStatus").textContent="✓ "+d.message+" Website ID: "+d.website.id;
-  $("addStatus").className="success";$("addWebsiteForm").reset();await loadDashboard();
- }catch(e){$("addStatus").textContent=e.message;$("addStatus").className="error-text";}
- finally{button.disabled=false;button.textContent="Add Website";}
-}
-
-async function connectBlogger(siteId,button){
- if(!token){alert("Please login first.");return;}
- const popup=window.open("about:blank","_blank");
- if(!popup){alert("Please allow popups for this dashboard.");return;}
- const old=button.textContent;button.disabled=true;button.textContent="Starting Google connection...";
- try{
-  const d=await apiFetch("/api/blogger/connect",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({site_id:siteId})});
-  if(!d.auth_url)throw new Error(d.error||"Could not start Google connection.");
-  const auth=safeURL(d.auth_url);
-  if(!auth||!auth.startsWith("https://accounts.google.com/"))throw new Error("Invalid Google authorization URL.");
-  popup.location.href=auth;button.textContent="Waiting for Google...";
- }catch(e){popup.close();alert(e.message);button.disabled=false;button.textContent=old;}
-}
-
-/* AI AUDIT: START -> CHUNKS -> COMPLETE */
-
-function setAutofixStatus(message,type="muted"){
- $("autofixStatus").textContent=message;$("autofixStatus").className="status-line "+type;
-}
-function setProgress(percent){$("auditProgress").style.width=Math.max(0,Math.min(100,percent))+"%";}
-function responseText(data){
- if(typeof data==="string")return data;
- return data?.report||data?.result||data?.audit||data?.text||data?.message||JSON.stringify(data);
-}
-function splitIntoChunks(source,size=8000){
- const chars=Array.from(source),chunks=[];
- for(let i=0;i<chars.length;i+=size)chunks.push(chars.slice(i,i+size).join(""));
- return chunks;
-}
-
-async function runAutofix(){
- if(!token){setAutofixStatus("Please login first.","error-text");return;}
- const siteId=$("autofixSite").value;
- const itemType=$("autofixType").value;
- const itemId=$("autofixItemId").value.trim();
- const content=$("autofixContent").value;
- if(!siteId){setAutofixStatus("Please select a registered website.","error-text");return;}
- if(!content.trim()){setAutofixStatus("Please paste your original website code first.","error-text");return;}
- if(content.length>500000){setAutofixStatus("Code exceeds the 500,000 character frontend limit.","error-text");return;}
-
- const button=$("runAutofix");
- button.disabled=true;button.textContent="AI audit running...";
- $("autofixResult").hidden=true;lastReport="";lastAutofixJobId=null;setProgress(0);
-
- try{
-  setAutofixStatus("Step 1/3: Creating job and backing up original source...");
-  const start=await apiFetch("/api/autofix/start",{
-   method:"POST",headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({site_id:Number(siteId),item_type:itemType,item_id:itemId||null,content})
+  const response = await fetch(API + path, {
+    ...options,
+    headers
   });
-  const jobId=start.job_id||start.id||start.job?.id;
-  if(!jobId)throw new Error(start.error||"Worker did not return a job ID.");
-  lastAutofixJobId=jobId;
 
-  const chunks=splitIntoChunks(content,8000);
-  let reports=[];
-  for(let i=0;i<chunks.length;i++){
-   setAutofixStatus(`Step 2/3: AI auditing chunk ${i+1} of ${chunks.length}...`);
-   const result=await apiFetch("/api/autofix/chunk",{
-    method:"POST",headers:{"Content-Type":"application/json"},
-    body:JSON.stringify({job_id:jobId,chunk_index:i,content:chunks[i]})
-   });
-   if(result.status==="error"||result.error)throw new Error(result.error||"Chunk audit failed.");
-   reports.push(`CHUNK ${i+1} OF ${chunks.length}\n${responseText(result)}`);
-   setProgress(((i+1)/chunks.length)*85);
+  let data;
+  try {
+    data = await response.json();
+  } catch {
+    throw new Error("Server returned an invalid response.");
   }
 
-  setAutofixStatus("Step 3/3: Saving final audit report...");
-  const report=reports.join("\n\n==============================\n\n");
-  const completed=await apiFetch("/api/autofix/complete",{
-   method:"POST",headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({job_id:jobId,report})
+  if (!response.ok) {
+    throw new Error(data.error || `Server error: ${response.status}`);
+  }
+
+  return data;
+}
+
+function saveDownload(filename, content, type = "text/plain;charset=utf-8") {
+  const blob = new Blob([content], {type});
+  const objectURL = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = objectURL;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(objectURL);
+}
+
+async function copyText(value) {
+  if (!value) {
+    toast("Nothing to copy.");
+    return;
+  }
+
+  try {
+    await navigator.clipboard.writeText(value);
+    toast("Copied successfully.");
+  } catch {
+    const textarea = document.createElement("textarea");
+    textarea.value = value;
+    document.body.appendChild(textarea);
+    textarea.select();
+    document.execCommand("copy");
+    textarea.remove();
+    toast("Copied.");
+  }
+}
+
+/* LOGIN */
+
+function showApp() {
+  $("loginScreen").classList.add("hidden");
+  $("app").classList.remove("hidden");
+}
+
+function showLogin() {
+  $("app").classList.add("hidden");
+  $("loginScreen").classList.remove("hidden");
+}
+
+async function login(value) {
+  token = value.trim();
+  if (!token) throw new Error("Enter your Dashboard Token.");
+
+  const data = await api("/api/summary");
+  if (data.status !== "success") throw new Error("Login failed.");
+
+  localStorage.setItem("blogger_security_dashboard_token", token);
+  showApp();
+  await loadDashboard();
+}
+
+$("loginButton").addEventListener("click", async () => {
+  const message = $("loginMessage");
+  message.classList.remove("hidden", "error");
+  message.textContent = "Checking access...";
+
+  try {
+    await login($("loginToken").value);
+    clearMessage("loginMessage");
+    toast("Login successful.");
+  } catch (error) {
+    message.textContent = error.message;
+    message.classList.add("error");
+  }
+});
+
+$("loginToken").addEventListener("keydown", event => {
+  if (event.key === "Enter") $("loginButton").click();
+});
+
+$("logoutButton").addEventListener("click", () => {
+  localStorage.removeItem("blogger_security_dashboard_token");
+  token = "";
+  showLogin();
+});
+
+/* HEALTH */
+
+async function checkHealth() {
+  try {
+    const response = await fetch(API + "/api/health");
+    const data = await response.json();
+    $("apiStatus").textContent = data.status === "online" ? "API Online" : "API Error";
+  } catch {
+    $("apiStatus").textContent = "API Offline";
+  }
+}
+
+/* DASHBOARD */
+
+async function loadDashboard() {
+  try {
+    const data = await api("/api/summary");
+
+    allSites = data.sites || [];
+    allFindings = data.recent_findings || [];
+
+    const totals = data.totals || {};
+
+    $("totalSites").textContent = allSites.length;
+    $("totalScans").textContent = totals.total_scans || 0;
+    $("highCount").textContent = totals.high_count || 0;
+    $("mediumCount").textContent = totals.medium_count || 0;
+
+    renderSites();
+    renderFilters();
+    renderScans(data.recent_scans || []);
+    renderFindings();
+    renderAutofixSiteOptions();
+
+    await loadConnections();
+    await loadJobs();
+
+    $("apiStatus").textContent = "API Online";
+    clearMessage("globalMessage");
+
+  } catch (error) {
+    setMessage("globalMessage", error.message, "error");
+  }
+}
+
+$("refreshButton").addEventListener("click", loadDashboard);
+
+/* WEBSITE LIST */
+
+function renderSites() {
+  const root = $("sites");
+
+  if (!allSites.length) {
+    root.textContent = "No registered websites found.";
+    return;
+  }
+
+  root.innerHTML = allSites.map(site => `
+    <div class="site-card">
+      <div class="row between">
+        <strong>${escapeHTML(site.name)}</strong>
+        <span class="pill">${site.enabled ? "Enabled" : "Disabled"}</span>
+      </div>
+      <a href="${escapeHTML(site.url)}" target="_blank" rel="noopener">
+        ${escapeHTML(site.url)}
+      </a>
+      <div class="small muted">Website ID: ${escapeHTML(site.id)}</div>
+      <div class="actions" style="margin-top:10px">
+        <button type="button" class="secondary"
+          data-connect="${escapeHTML(site.id)}">Connect Blogger</button>
+        <button type="button" class="purple"
+          data-repair-site="${escapeHTML(site.id)}">AI Repair</button>
+      </div>
+    </div>
+  `).join("");
+
+  root.querySelectorAll("[data-connect]").forEach(button => {
+    button.addEventListener("click", () => connectBlogger(button.dataset.connect));
   });
-  if(completed.status==="error"||completed.error)throw new Error(completed.error||"Could not save audit report.");
 
-  lastReport=report;
-  $("auditReport").textContent=report;
-  $("autofixResult").hidden=false;
-  $("autofixJobInfo").textContent="Job ID: "+jobId+" | Status: "+(completed.status||"needs_review")+" | Original backup: created | Published: No";
-  setProgress(100);
-  setAutofixStatus("AI audit completed. Review the report below. Your Blogger website has not been changed.","success");
-  await loadAutofixJobs();
- }catch(e){
-  setAutofixStatus("Auto-Fix failed: "+e.message,"error-text");
-  await loadAutofixJobs();
- }finally{
-  button.disabled=false;button.textContent="Start AI Audit";
- }
+  root.querySelectorAll("[data-repair-site]").forEach(button => {
+    button.addEventListener("click", () => {
+      $("autofixSite").value = button.dataset.repairSite;
+      $("sourceCode").focus();
+      $("sourceCode").scrollIntoView({behavior:"smooth",block:"center"});
+    });
+  });
 }
 
-async function loadAutofixJobs(){
- if(!token){$("autofixJobs").textContent="Login to load previous jobs.";return;}
- const siteId=$("autofixSite").value;
- let path="/api/autofix/jobs";
- if(siteId)path+="?site_id="+encodeURIComponent(siteId);
- try{
-  const d=await apiFetch(path),jobs=Array.isArray(d.jobs)?d.jobs:[];
-  if(!jobs.length){$("autofixJobs").innerHTML='<p class="empty">No previous Auto-Fix jobs found.</p>';return;}
-  $("autofixJobs").innerHTML=jobs.map(job=>`
-   <div class="job-item">
-    <strong>Job #${escapeHTML(job.id)}</strong>
-    <p class="muted small">Type: ${escapeHTML(job.item_type)} | Status: ${escapeHTML(job.status)}</p>
-    <p>${escapeHTML(job.issue||"AI code audit")}</p>
-    <p class="muted small">Created: ${formatDate(job.created_at)}</p>
-    <button type="button" class="secondary" onclick="viewAutofixJob(${Number(job.id)})">View Job Result</button>
-   </div>`).join("");
- }catch(e){$("autofixJobs").textContent="Could not load jobs: "+e.message;}
-}
+$("addWebsiteForm").addEventListener("submit", async event => {
+  event.preventDefault();
 
-async function viewAutofixJob(jobId){
- if(!token){alert("Please login first.");return;}
- setAutofixStatus("Loading saved job...");
- try{
-  const d=await apiFetch("/api/autofix/job?id="+encodeURIComponent(jobId));
-  const job=d.job||d;
-  const report=job.proposed_fix||job.result||d.report||d.proposed_fix||"No saved audit report was returned.";
-  lastReport=String(report);lastAutofixJobId=jobId;
-  $("auditReport").textContent=lastReport;
-  $("autofixJobInfo").textContent="Job ID: "+jobId+" | Status: "+(job.status||"unknown")+" | Published: No";
-  $("autofixResult").hidden=false;
-  setAutofixStatus("Saved job information loaded.","success");
-  $("autofixResult").scrollIntoView({behavior:"smooth",block:"start"});
- }catch(e){setAutofixStatus("Could not load job: "+e.message,"error-text");}
-}
+  try {
+    const data = await api("/api/sites", {
+      method:"POST",
+      body:JSON.stringify({
+        name:$("websiteName").value.trim(),
+        url:$("websiteURL").value.trim()
+      })
+    });
 
-function downloadReport(){
- if(!lastReport){alert("No audit report available.");return;}
- const blob=new Blob([lastReport],{type:"text/plain;charset=utf-8"});
- const url=URL.createObjectURL(blob),a=document.createElement("a");
- a.href=url;a.download="blogger-audit-"+(lastAutofixJobId||"report")+".txt";
- document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
-}
-async function copyReport(){
- if(!lastReport){alert("No audit report available.");return;}
- try{await navigator.clipboard.writeText(lastReport);alert("Audit report copied.");}
- catch{alert("Clipboard unavailable. Select the report text and copy it manually.");}
-}
-
-/* OAUTH CALLBACK */
-
-window.addEventListener("message",async event=>{
- if(event.origin!==FRONTEND_ORIGIN)return;
- if(event.data?.type==="blogger-oauth-complete"&&token){
-  try{await loadDashboard();alert("Google connection process completed. Check the website card.");}
-  catch(e){alert(e.message);}
- }
+    $("addWebsiteForm").reset();
+    $("addMessage").textContent = data.message || "Website added.";
+    toast("Website added.");
+    await loadDashboard();
+  } catch (error) {
+    $("addMessage").textContent = error.message;
+  }
 });
 
-/* LOGOUT */
+/* BLOGGER OAUTH */
 
-function logout(){
- token="";allSites=[];allFindings=[];bloggerConnections={};lastReport="";lastAutofixJobId=null;
- $("token").value="";$("loginStatus").textContent="Logged out";
- ["siteCount","scanCount","highCount","mediumCount","lowCount","infoCount","dbStatus"].forEach(id=>$(id).textContent="—");
- $("sites").textContent="Login to load website records.";
- $("scans").textContent="No scan records loaded.";
- $("findings").textContent="Login to load detailed findings.";
- $("connectionApiStatus").textContent="Login to check Blogger connections.";
- $("workflowStatus").textContent="Waiting for scan records.";
- $("riskFilter").value="all";
- $("siteFilter").innerHTML='<option value="all">All websites</option>';
- $("autofixSite").innerHTML='<option value="">Login to load websites</option>';
- $("autofixContent").value="";$("auditReport").textContent="";
- $("autofixResult").hidden=true;$("autofixJobs").textContent="Login to load previous jobs.";
- setProgress(0);setAutofixStatus("Login to use AI Auto-Fix.");
- $("addStatus").textContent="Login to register a new website.";
- $("addStatus").className="muted";$("addWebsiteForm").reset();$("error").textContent="";
+async function connectBlogger(siteId) {
+  try {
+    const data = await api("/api/blogger/connect", {
+      method:"POST",
+      body:JSON.stringify({site_id:Number(siteId)})
+    });
+
+    if (!data.auth_url) throw new Error("Google authorization URL missing.");
+
+    const popup = window.open(
+      data.auth_url,
+      "blogger_oauth",
+      "width=600,height=700,scrollbars=yes"
+    );
+
+    if (!popup) {
+      window.location.href = data.auth_url;
+    }
+  } catch (error) {
+    toast(error.message);
+  }
 }
 
-$("login").addEventListener("click",connect);
-$("logout").addEventListener("click",logout);
-$("addWebsiteForm").addEventListener("submit",addWebsite);
-$("riskFilter").addEventListener("change",renderFindings);
-$("siteFilter").addEventListener("change",renderFindings);
-$("runAutofix").addEventListener("click",runAutofix);
-$("clearAutofix").addEventListener("click",()=>{
- $("autofixContent").value="";$("autofixSize").textContent="0 characters.";
- setAutofixStatus("Code input cleared.");
+window.addEventListener("message", async event => {
+  if (event.origin !== FRONTEND_ORIGIN) return;
+  if (event.data?.type !== "blogger-oauth-complete") return;
+
+  if (event.data.status === "success") {
+    toast("Blogger connection completed.");
+    await loadConnections();
+  } else {
+    toast("Blogger connection was not completed.");
+  }
 });
-$("refreshJobs").addEventListener("click",loadAutofixJobs);
-$("autofixSite").addEventListener("change",loadAutofixJobs);
-$("downloadReport").addEventListener("click",downloadReport);
-$("copyReport").addEventListener("click",copyReport);
-$("autofixContent").addEventListener("input",()=>{
- const n=$("autofixContent").value.length;
- $("autofixSize").textContent=n.toLocaleString()+" characters entered. Frontend limit: 500,000 characters. Actual Worker/database limits may be lower.";
+
+async function loadConnections() {
+  try {
+    const data = await api("/api/blogger/connections");
+    bloggerConnections = data.connections || [];
+
+    $("connectionApiStatus").textContent =
+      `${bloggerConnections.length} Blogger connections found.`;
+
+    $("connections").innerHTML = bloggerConnections.length
+      ? bloggerConnections.map(connection => `
+        <div class="site-card">
+          <strong>Website ID: ${escapeHTML(connection.site_id)}</strong>
+          <div class="small">Google: ${escapeHTML(connection.email)}</div>
+          <div class="small">Blog ID: ${escapeHTML(connection.blog_id)}</div>
+          <span class="pill">${connection.verified ? "Verified" : "Not verified"}</span>
+        </div>
+      `).join("")
+      : '<p class="muted small">No Blogger accounts connected yet.</p>';
+
+  } catch (error) {
+    $("connectionApiStatus").textContent = error.message;
+  }
+}
+
+/* FILTERS */
+
+function renderFilters() {
+  $("siteFilter").innerHTML =
+    '<option value="">All Websites</option>' +
+    allSites.map(site =>
+      `<option value="${escapeHTML(site.id)}">${escapeHTML(site.name)}</option>`
+    ).join("");
+}
+
+function renderAutofixSiteOptions() {
+  const oldValue = $("autofixSite").value;
+
+  $("autofixSite").innerHTML =
+    '<option value="">Select website</option>' +
+    allSites.map(site =>
+      `<option value="${escapeHTML(site.id)}">${escapeHTML(site.name)}</option>`
+    ).join("");
+
+  if (allSites.some(site => String(site.id) === oldValue)) {
+    $("autofixSite").value = oldValue;
+  }
+}
+
+$("riskFilter").addEventListener("change", renderFindings);
+$("siteFilter").addEventListener("change", renderFindings);
+
+function renderFindings() {
+  const risk = $("riskFilter").value;
+  const siteId = $("siteFilter").value;
+
+  let filtered = allFindings;
+
+  if (risk) filtered = filtered.filter(f => f.risk === risk);
+  if (siteId) filtered = filtered.filter(f => String(f.site_id) === siteId);
+
+  $("findings").innerHTML = filtered.length
+    ? filtered.map(f => `
+      <div class="finding">
+        <div class="row between">
+          <strong>${escapeHTML(f.title)}</strong>
+          <span class="${escapeHTML(f.risk)}">${escapeHTML(f.risk)}</span>
+        </div>
+        <p class="small">${escapeHTML(f.description)}</p>
+        <div class="small muted">${escapeHTML(f.site_name || "")}</div>
+        <a class="small" href="${escapeHTML(f.url || "#")}"
+          target="_blank" rel="noopener">Open affected URL</a>
+      </div>
+    `).join("")
+    : '<p class="muted small">No matching findings.</p>';
+}
+
+/* SCAN HISTORY */
+
+function renderScans(scans) {
+  $("scans").innerHTML = scans.length
+    ? scans.map(scan => `
+      <tr>
+        <td>${escapeHTML(scan.site_name || scan.site_url || "Website")}</td>
+        <td>${escapeHTML(formatDate(scan.scanned_at))}</td>
+        <td>${escapeHTML(scan.status)}</td>
+        <td>${escapeHTML(scan.alert_count)}</td>
+        <td class="high">${escapeHTML(scan.high_count)}</td>
+        <td class="medium">${escapeHTML(scan.medium_count)}</td>
+      </tr>
+    `).join("")
+    : '<tr><td colspan="6">No scan history available.</td></tr>';
+}
+
+/* AUTOFIX SOURCE COUNTER */
+
+$("sourceCode").addEventListener("input", () => {
+  $("sourceCount").textContent =
+    $("sourceCode").value.length.toLocaleString() + " characters";
 });
-$("token").addEventListener("keydown",e=>{if(e.key==="Enter")connect();});
-checkHealth();
+
+$("clearSource").addEventListener("click", () => {
+  if (busy) return;
+  $("sourceCode").value = "";
+  $("sourceCount").textContent = "0 characters";
+});
+
+/* AUTOFIX PROGRESS */
+
+function setProgress(current, total, label) {
+  const percent = total ? Math.round(current / total * 100) : 0;
+  $("progressArea").classList.remove("hidden");
+  $("progressBar").style.width = percent + "%";
+  $("progressPercent").textContent = percent + "%";
+  $("progressLabel").textContent = label;
+}
+
+/* START AUTOFIX */
+
+$("startAudit").addEventListener("click", startAutofix);
+
+async function startAutofix() {
+  if (busy) return;
+
+  const siteId = Number($("autofixSite").value);
+  const itemType = $("itemType").value;
+  const itemId = $("itemId").value.trim() || null;
+  const source = $("sourceCode").value;
+
+  if (!siteId) {
+    setMessage("autofixMessage", "Please select a website.", "error");
+    return;
+  }
+
+  if (!source.trim()) {
+    setMessage("autofixMessage", "Paste your original source code first.", "error");
+    return;
+  }
+
+  if (source.length > MAX_CODE) {
+    setMessage("autofixMessage", "Source exceeds the 500,000 character limit.", "error");
+    return;
+  }
+
+  if (!confirm(
+    "Start AI audit and repair? The original code will be backed up. Nothing will be published automatically."
+  )) return;
+
+  setBusy(true);
+  clearMessage("autofixMessage");
+  $("auditReport").value = "";
+  $("correctedCode").value = "";
+  currentOriginal = source;
+  currentCorrected = "";
+  currentJobId = null;
+
+  try {
+    setProgress(0, 1, "Saving original source backup...");
+
+    const started = await api("/api/autofix/start", {
+      method:"POST",
+      body:JSON.stringify({
+        site_id:siteId,
+        item_type:itemType,
+        item_id:itemId,
+        content:source
+      })
+    });
+
+    const jobId = started.job_id;
+    currentJobId = jobId;
+
+    if (!jobId || !started.original_backup) {
+      throw new Error("Original backup could not be confirmed.");
+    }
+
+    const chunks = [];
+
+    for (let i = 0; i < source.length; i += CHUNK_SIZE) {
+      chunks.push(source.slice(i, i + CHUNK_SIZE));
+    }
+
+    const reports = [];
+    const correctedChunks = [];
+
+    for (let i = 0; i < chunks.length; i++) {
+      setProgress(i, chunks.length,
+        `AI auditing and repairing chunk ${i + 1} of ${chunks.length}...`);
+
+      const result = await api("/api/autofix/chunk", {
+        method:"POST",
+        body:JSON.stringify({
+          job_id:jobId,
+          chunk_index:i,
+          total_chunks:chunks.length,
+          content:chunks[i]
+        })
+      });
+
+      if (typeof result.corrected_chunk !== "string") {
+        throw new Error(`Corrected code missing from chunk ${i + 1}.`);
+      }
+
+      reports.push(result.report || "");
+      correctedChunks.push(result.corrected_chunk);
+      setProgress(i + 1, chunks.length,
+        `Completed chunk ${i + 1} of ${chunks.length}`);
+    }
+
+    const report = reports.join("\n\n------------------------------\n\n");
+    const corrected = correctedChunks.join("");
+
+    if (!corrected.trim()) {
+      throw new Error("AI returned an empty corrected source.");
+    }
+
+    setProgress(chunks.length, chunks.length, "Saving corrected source and report...");
+
+    const complete = await api("/api/autofix/complete", {
+      method:"POST",
+      body:JSON.stringify({
+        job_id:jobId,
+        report,
+        corrected_content:corrected
+      })
+    });
+
+    if (complete.status !== "needs_review") {
+      throw new Error("Corrected code was not saved for review.");
+    }
+
+    currentCorrected = corrected;
+    $("auditReport").value = report;
+    $("correctedCode").value = corrected;
+    $("repairStatus").textContent =
+      `Job #${jobId} completed. Original backup and corrected source saved. Manual review required. No website changes published.`;
+    $("repairStatus").classList.remove("warning","error");
+    $("repairStatus").classList.add("status");
+
+    $("showCorrected").classList.add("active");
+    $("showOriginal").classList.remove("active");
+    currentSourceView = "corrected";
+
+    setProgress(chunks.length, chunks.length, "Completed successfully.");
+    setMessage("autofixMessage",
+      `AI repair completed. Job #${jobId}. Original and corrected code saved.`,
+      "success");
+
+    await loadJobs();
+    toast("AI repair completed.");
+
+  } catch (error) {
+    setMessage("autofixMessage", error.message, "error");
+    $("repairStatus").textContent =
+      "Repair did not complete. Original backup may still be available in job history.";
+    $("repairStatus").classList.add("warning");
+    await loadJobs();
+  } finally {
+    setBusy(false);
+  }
+}
+
+/* ORIGINAL / CORRECTED VIEW */
+
+$("showCorrected").addEventListener("click", () => {
+  $("correctedCode").value = currentCorrected;
+  currentSourceView = "corrected";
+  $("showCorrected").classList.add("active");
+  $("showOriginal").classList.remove("active");
+});
+
+$("showOriginal").addEventListener("click", () => {
+  $("correctedCode").value = currentOriginal;
+  currentSourceView = "original";
+  $("showOriginal").classList.add("active");
+  $("showCorrected").classList.remove("active");
+});
+
+$("copyCorrected").addEventListener("click", () =>
+  copyText(currentCorrected)
+);
+
+$("downloadCorrected").addEventListener("click", () => {
+  if (!currentCorrected) return toast("No corrected source available.");
+  const extension = $("itemType").value === "theme" ? "xml" : "html";
+  saveDownload(`blogger-corrected-${currentJobId || "source"}.${extension}`, currentCorrected);
+});
+
+$("copyOriginal").addEventListener("click", () =>
+  copyText(currentOriginal)
+);
+
+$("downloadOriginal").addEventListener("click", () => {
+  if (!currentOriginal) return toast("No original backup loaded.");
+  const extension = $("itemType").value === "theme" ? "xml" : "html";
+  saveDownload(`blogger-original-${currentJobId || "backup"}.${extension}`, currentOriginal);
+});
+
+$("copyReport").addEventListener("click", () =>
+  copyText($("auditReport").value)
+);
+
+$("downloadReport").addEventListener("click", () => {
+  if (!$("auditReport").value) return toast("No audit report available.");
+  saveDownload(`blogger-audit-${currentJobId || "report"}.txt`, $("auditReport").value);
+});
+
+/* JOB HISTORY */
+
+$("refreshJobs").addEventListener("click", loadJobs);
+$("loadJobs").addEventListener("click", loadJobs);
+
+async function loadJobs() {
+  try {
+    const siteId = $("autofixSite").value;
+    const query = siteId ? `?site_id=${encodeURIComponent(siteId)}` : "";
+    const data = await api("/api/autofix/jobs" + query);
+
+    renderJobs(data.jobs || []);
+  } catch (error) {
+    $("jobs").textContent = error.message;
+  }
+}
+
+function renderJobs(jobs) {
+  if (!jobs.length) {
+    $("jobs").textContent = "No previous Auto-Fix jobs found.";
+    return;
+  }
+
+  $("jobs").innerHTML = jobs.map(job => `
+    <div class="job-card">
+      <div class="row between">
+        <strong>Job #${escapeHTML(job.id)}</strong>
+        <span class="pill">${escapeHTML(job.status)}</span>
+      </div>
+      <div class="small muted">
+        Website ID: ${escapeHTML(job.site_id)} ·
+        Type: ${escapeHTML(job.item_type)}
+      </div>
+      <div class="small muted">
+        Created: ${escapeHTML(formatDate(job.created_at))}
+      </div>
+      <div class="actions" style="margin-top:10px">
+        <button type="button" class="secondary"
+          data-job="${escapeHTML(job.id)}">Load Backup & Preview</button>
+      </div>
+    </div>
+  `).join("");
+
+  $("jobs").querySelectorAll("[data-job]").forEach(button => {
+    button.addEventListener("click", () => loadJob(button.dataset.job));
+  });
+}
+
+async function loadJob(id) {
+  try {
+    const data = await api(`/api/autofix/job?id=${encodeURIComponent(id)}`);
+
+    const job = data.job;
+    const backup = data.backup;
+
+    if (!backup) throw new Error("Backup record not found.");
+
+    currentJobId = job.id;
+    currentOriginal = backup.original_content || "";
+    currentCorrected = backup.corrected_content || "";
+
+    $("auditReport").value = job.proposed_fix || "";
+    $("correctedCode").value = currentCorrected;
+    $("itemType").value = job.item_type || "theme";
+
+    $("repairStatus").textContent =
+      `Loaded job #${job.id}. Backup status: ${backup.status}. Published: No.`;
+
+    $("showCorrected").classList.add("active");
+    $("showOriginal").classList.remove("active");
+    currentSourceView = "corrected";
+
+    if (!currentCorrected) {
+      $("correctedCode").value = currentOriginal;
+      $("repairStatus").textContent =
+        `Job #${job.id} has an original backup but no corrected source was saved.`;
+    }
+
+    $("sourceCode").scrollIntoView({behavior:"smooth",block:"start"});
+    toast("Previous job loaded.");
+
+  } catch (error) {
+    toast(error.message);
+  }
+}
+
+/* INITIALIZATION */
+
+async function initialize() {
+  await checkHealth();
+
+  const stored = localStorage.getItem("blogger_security_dashboard_token");
+
+  if (stored) {
+    try {
+      await login(stored);
+    } catch {
+      localStorage.removeItem("blogger_security_dashboard_token");
+      token = "";
+      showLogin();
+    }
+  } else {
+    showLogin();
+  }
+}
+
+initialize();
+
 </script>
 </body>
 </html>
