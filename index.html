@@ -999,7 +999,48 @@ async function startAutofix() {
         content:source
       })
     });
+async function sendAutoFixChunks(jobId, sourceCode) {
+  const MAX_CHUNK = 8000;
+  const totalChunks = Math.ceil(sourceCode.length / MAX_CHUNK);
+  const reports = [];
+  const correctedChunks = [];
 
+  if (!jobId || !sourceCode || totalChunks < 1) {
+    throw new Error("Invalid Auto-Fix job or source code.");
+  }
+
+  for (let index = 0; index < totalChunks; index++) {
+    const chunk = sourceCode.slice(
+      index * MAX_CHUNK,
+      (index + 1) * MAX_CHUNK
+    );
+
+    const result = await api("/api/autofix/chunk", {
+      method: "POST",
+      body: JSON.stringify({
+        job_id: jobId,
+        chunk_index: index,
+        content: chunk,
+        total_chunks: totalChunks
+      })
+    });
+
+    if (result.report) reports.push(result.report);
+
+    if (typeof result.corrected_chunk === "string") {
+      correctedChunks[index] = result.corrected_chunk;
+    }
+  }
+
+  return {
+    report: reports.join("\n"),
+    correctedContent:
+      correctedChunks.length === totalChunks &&
+      correctedChunks.every(x => typeof x === "string")
+        ? correctedChunks.join("")
+        : null
+  };
+}
     const jobId = started.job_id;
     currentJobId = jobId;
 
